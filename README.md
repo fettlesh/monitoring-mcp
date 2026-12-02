@@ -149,22 +149,22 @@ Every tool whose result is a JSON object declares an `outputSchema` and returns 
 
 ### Results and uptime
 
-| Tool                          | Scope | What it does                                                                                                                  |
-| ----------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `get_uptime_summary`          | read  | Uptime, average response time and incident counts over 24h / 7d / 30d at once, or over a date range; paused time is left out. |
-| `get_uptime_daily`            | read  | A monitor's uptime for each UTC day, oldest first, for the last N days or a date range; paused time is left out.              |
-| `get_response_time_by_region` | read  | Per-region response time over 24h, 7d, 30d, 90d, 180d or 365d, plus the current slowdown, or over a date range.               |
-| `list_check_results`          | read  | Recent raw check results of a monitor (about 3 days), newest first, by region, status or period.                              |
+| Tool                          | Scope | What it does                                                                                                                              |
+| ----------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_uptime_summary`          | read  | Uptime, average response time and incident counts over 24h / 7d / 30d at once, or over a date range; paused time is left out.             |
+| `get_uptime_daily`            | read  | A monitor's uptime for each UTC day, oldest first, for the last N days or a date range; paused time is left out.                          |
+| `get_response_time_by_region` | read  | Per-region response time over 24h, 7d, 30d, 90d, 180d or 365d, or over a date range, plus the current slowdown and the server's own time. |
+| `list_check_results`          | read  | Recent raw check results of a monitor (about 3 days), newest first, by region, status or period.                                          |
 
 ### Incidents
 
-| Tool                     | Scope | What it does                                                                                                               |
-| ------------------------ | ----- | -------------------------------------------------------------------------------------------------------------------------- |
-| `list_incidents`         | read  | List or search incidents by name, monitor or heartbeat, status, cause, calendar range or period (last 30 days by default). |
-| `get_incident`           | read  | Read one incident with its cause, every alert attempt and how it was acknowledged.                                         |
-| `get_incident_diagnosis` | read  | What changed around a monitor incident, with a repro command and the next calls to make.                                   |
-| `get_incident_context`   | read  | Per-region checks, a timeline, downtime periods and who acknowledged an incident, by name.                                 |
-| `acknowledge_incident`   | write | Acknowledge an open incident so it is left out of reminders.                                                               |
+| Tool                     | Scope | What it does                                                                                                                                       |
+| ------------------------ | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_incidents`         | read  | List or search incidents by name, monitor or heartbeat, status, cause, kind (down or partial), calendar range or period (last 30 days by default). |
+| `get_incident`           | read  | Read one incident with its cause, every alert attempt and how it was acknowledged.                                                                 |
+| `get_incident_diagnosis` | read  | What changed around a monitor incident, with a repro command and the next calls to make.                                                           |
+| `get_incident_context`   | read  | Per-region checks, a timeline, downtime periods and who acknowledged an incident, by name.                                                         |
+| `acknowledge_incident`   | write | Acknowledge an open incident so it is left out of reminders.                                                                                       |
 
 ### Deploys and changes
 
@@ -280,7 +280,7 @@ DEPLOYS
 After a deploy, offer verify_deploy; run it only if the user agrees, never on your own. If yes: record_deploy, check_now the monitors, wait a minute, verify_deploy with since = deployed_at. Reuse the same deployed_at on every retry. On INSUFFICIENT_DATA wait retry_after_seconds, check_now monitors with needs_fresh_checks, call again; stop when it is null. REGRESSED and FAIL are not monitor statuses. Never roll back without asking.
 
 OUTAGES
-list_monitors status ["DOWN"] -> list_incidents (monitor_id, status "open") -> get_incident_diagnosis (READY: follow agent.next_calls; else list_check_results) -> get_incident_context (regions, timeline, who acknowledged) -> get_incident. Pasted Fettle alert or dashboard /incidents/<uuid> link: call get_incident_diagnosis on it. acknowledge_incident leaves an incident out of reminders. create_status_page_incident and post_status_page_update can email subscribers: confirm the text with the user first. draft_status_page_post writes the text for those two; it never publishes.
+list_monitors status ["DOWN"] -> list_incidents (monitor_id, status "open") -> get_incident_diagnosis (READY: follow agent.next_calls; else list_check_results) -> get_incident_context (regions, timeline, who acknowledged) -> get_incident. Pasted Fettle alert or dashboard /incidents/<uuid> link: call get_incident_diagnosis on it. A PARTIAL incident: unreachable from some regions while the others reach it. acknowledge_incident leaves an incident out of reminders. create_status_page_incident and post_status_page_update can email subscribers: confirm the text with the user first. draft_status_page_post writes the text for those two; it never publishes.
 
 ERRORS (in a failed call's text)
 - "Authentication failed": the credential is missing, revoked or expired, the address is not allowed, or its user lost access. Do not retry; tell the user.

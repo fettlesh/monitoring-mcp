@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "instructions": "Fettle is an uptime monitoring service. The tools see only the caller's organization. Channels and status pages are created and configured only in the dashboard (https://dashboard.fettle.sh); members, API keys and billing live only there. Read a tool's description before its first call.\n\nFINDING THINGS\nlist_monitors gives one short row per monitor. Broken now: status [\"DOWN\", \"DEGRADED\"]. Certificates expiring first: type [\"SSL\"], sort \"ssl_expiry\". What changed on targets (DNS answers, certificates) since a deploy: list_changes with since.\n\nPLAN LIMITS\nCall get_plan_usage before creating anything (null means no limit). A 403 names a broken limit or unknown region: change the request or tell the user; never retry it unchanged.\n\nCREATING MONITORS\n- check_target probes a target once before create_monitor.\n- regions: unless the user names some, use every limits.allowed_regions code, up to max_regions; SSL, DNS and port-list TCP take one.\n- type and target never change after create.\n- After create, tell the user the interval and regions chosen; offer to change the interval (update_monitor).\n- channel_ids come from list_channels (email addresses are channels too); omitted on create alerts every working channel. If no channel works, the organization's owner is emailed.\n- update tools change only the fields you pass; never send null. A monitor's config is replaced whole: resend every field to keep.\n- Exposed ports on a server: follow get_exposed_ports_preset.\n\nMANY MONITORS AT ONCE\nCreate many with bulk_create_monitors. Find ids with list_monitors, then bulk_pause_monitors, bulk_resume_monitors or bulk_update_monitors, all or nothing. There is no bulk delete.\n\nTAGS\nCall list_tags first and reuse names, such as env:prod.\n\nHEARTBEATS\nA job calls ping_url when it succeeds. Job every N seconds, alert after T seconds of silence: period_seconds = N, grace_seconds = T - N.\n\nMAINTENANCE\nBefore a deploy or reboot, create_maintenance_window instead of pausing monitors: checks keep running, no incident opens, no down or change alert goes out (certificate and domain warnings still do). Not for heartbeats.\n\nDEPLOYS\nAfter a deploy, offer verify_deploy; run it only if the user agrees, never on your own. If yes: record_deploy, check_now the monitors, wait a minute, verify_deploy with since = deployed_at. Reuse the same deployed_at on every retry. On INSUFFICIENT_DATA wait retry_after_seconds, check_now monitors with needs_fresh_checks, call again; stop when it is null. REGRESSED and FAIL are not monitor statuses. Never roll back without asking.\n\nOUTAGES\nlist_monitors status [\"DOWN\"] -> list_incidents (monitor_id, status \"open\") -> get_incident_diagnosis (READY: follow agent.next_calls; else list_check_results) -> get_incident_context (regions, timeline, who acknowledged) -> get_incident. Pasted Fettle alert or dashboard /incidents/<uuid> link: call get_incident_diagnosis on it. acknowledge_incident leaves an incident out of reminders. create_status_page_incident and post_status_page_update can email subscribers: confirm the text with the user first. draft_status_page_post writes the text for those two; it never publishes.\n\nERRORS (in a failed call's text)\n- \"Authentication failed\": the credential is missing, revoked or expired, the address is not allowed, or its user lost access. Do not retry; tell the user.\n- \"This tool requires an API key with write scope\" or \"needs write access\": read-only; tell the user.\n- \"Invalid argument(s)\" or \"Invalid request:\": fix what it names, retry.\n- \"Forbidden:\": a plan limit, an unknown region, or the user's role; the reason says which.\n- \"Not found:\": unknown id.\n- \"Rate limited\": wait the seconds given. All API keys and app connections share the organization's per-minute budget. One busy integration can use it all.\n- \"the API returned 5xx\": reads: retry once later; writes: check first.\n- \"does not accept argument(s)\": drop them.\n- \"Request failed with status N\": read the reason; do not retry unchanged.\n",
+  "instructions": "Fettle is an uptime monitoring service. The tools see only the caller's organization. Channels and status pages are created and configured only in the dashboard (https://dashboard.fettle.sh); members, API keys and billing live only there. Read a tool's description before its first call.\n\nFINDING THINGS\nlist_monitors gives one short row per monitor. Broken now: status [\"DOWN\", \"DEGRADED\"]. Certificates expiring first: type [\"SSL\"], sort \"ssl_expiry\". What changed on targets (DNS answers, certificates) since a deploy: list_changes with since.\n\nPLAN LIMITS\nCall get_plan_usage before creating anything (null means no limit). A 403 names a broken limit or unknown region: change the request or tell the user; never retry it unchanged.\n\nCREATING MONITORS\n- check_target probes a target once before create_monitor.\n- regions: unless the user names some, use every limits.allowed_regions code, up to max_regions; SSL, DNS and port-list TCP take one.\n- type and target never change after create.\n- After create, tell the user the interval and regions chosen; offer to change the interval (update_monitor).\n- channel_ids come from list_channels (email addresses are channels too); omitted on create alerts every working channel. If no channel works, the organization's owner is emailed.\n- update tools change only the fields you pass; never send null. A monitor's config is replaced whole: resend every field to keep.\n- Exposed ports on a server: follow get_exposed_ports_preset.\n\nMANY MONITORS AT ONCE\nCreate many with bulk_create_monitors. Find ids with list_monitors, then bulk_pause_monitors, bulk_resume_monitors or bulk_update_monitors, all or nothing. There is no bulk delete.\n\nTAGS\nCall list_tags first and reuse names, such as env:prod.\n\nHEARTBEATS\nA job calls ping_url when it succeeds. Job every N seconds, alert after T seconds of silence: period_seconds = N, grace_seconds = T - N.\n\nMAINTENANCE\nBefore a deploy or reboot, create_maintenance_window instead of pausing monitors: checks keep running, no incident opens, no down or change alert goes out (certificate and domain warnings still do). Not for heartbeats.\n\nDEPLOYS\nAfter a deploy, offer verify_deploy; run it only if the user agrees, never on your own. If yes: record_deploy, check_now the monitors, wait a minute, verify_deploy with since = deployed_at. Reuse the same deployed_at on every retry. On INSUFFICIENT_DATA wait retry_after_seconds, check_now monitors with needs_fresh_checks, call again; stop when it is null. REGRESSED and FAIL are not monitor statuses. Never roll back without asking.\n\nOUTAGES\nlist_monitors status [\"DOWN\"] -> list_incidents (monitor_id, status \"open\") -> get_incident_diagnosis (READY: follow agent.next_calls; else list_check_results) -> get_incident_context (regions, timeline, who acknowledged) -> get_incident. Pasted Fettle alert or dashboard /incidents/<uuid> link: call get_incident_diagnosis on it. A PARTIAL incident: unreachable from some regions while the others reach it. acknowledge_incident leaves an incident out of reminders. create_status_page_incident and post_status_page_update can email subscribers: confirm the text with the user first. draft_status_page_post writes the text for those two; it never publishes.\n\nERRORS (in a failed call's text)\n- \"Authentication failed\": the credential is missing, revoked or expired, the address is not allowed, or its user lost access. Do not retry; tell the user.\n- \"This tool requires an API key with write scope\" or \"needs write access\": read-only; tell the user.\n- \"Invalid argument(s)\" or \"Invalid request:\": fix what it names, retry.\n- \"Forbidden:\": a plan limit, an unknown region, or the user's role; the reason says which.\n- \"Not found:\": unknown id.\n- \"Rate limited\": wait the seconds given. All API keys and app connections share the organization's per-minute budget. One busy integration can use it all.\n- \"the API returned 5xx\": reads: retry once later; writes: check first.\n- \"does not accept argument(s)\": drop them.\n- \"Request failed with status N\": read the reason; do not retry unchanged.\n",
   "tools": [
     {
       "name": "list_monitors",
@@ -1897,7 +1897,7 @@
             "additionalProperties": true,
             "maxProperties": 32,
             "type": "object",
-            "description": "Replaces the monitor's whole config, not just the keys you send: a field of the type's schema you leave out resets to its default (read the current one with get_monitor first). Sending only port on a TCP monitor whose expected_state is closed resets it to open. A port-list TCP monitor cannot switch to a single port (422). An object whose fields depend on type, all optional unless stated. HTTP: method (GET, HEAD, POST, PUT, PATCH or DELETE, any case; default GET); expected_status_codes (non-empty list of codes 100 to 599, default [200]); keyword (case-sensitive substring the body must contain, at most 1024 characters, not with HEAD); follow_redirects (default true); verify_ssl (default true; false skips TLS verification, so the monitor can never report TLS_INVALID); request_headers (object of name to value: at most 20, a name at most 128 characters of letters, digits and ! # $ % & ' * + - . ^ _ ` | ~, a value at most 1024 bytes of printable ASCII, space or tab, the whole object at most 8192 bytes as JSON; names differing only in case, and Host, Content-Length, Transfer-Encoding, Connection, Upgrade, TE, Trailer, Keep-Alive, CF-Connecting-IP or any Proxy-* name, are a 422); request_body (string, at most 8192 bytes as UTF-8, needs POST, PUT, PATCH or DELETE). Reads return every request_headers value as the literal __FETTLE_UNCHANGED__; writing that literal back in an update keeps the stored value (on create it is a 422). PING: packet_count (1 to 20, default 4). SSL: warn_before_days (1 to 365, default 14; the first expiry alert, then again at 30, 14, 7 and 1 day left, whichever come after it) and port (1 to 65535, default 443). TCP: either port (1 to 65535) with expected_state \"open\" (default) or \"closed\", or ports (1 to 20 distinct ports that must all be closed, which needs expected_state \"closed\", exactly one region and interval_seconds of at least 300; a check fails when any of them accepts a connection, and the monitor goes DOWN once confirmation_threshold failures confirm it). Both port and ports, or neither, is a 422; expected_state values are lowercase. DNS: record_type (A, AAAA, CNAME, MX, TXT, NS or SRV; required) and expected_value (at most 2048 characters). With expected_value one answer must equal it (case-insensitive, ignoring surrounding spaces and a trailing dot; exact for TXT); without it any answer passes. MX answers are the mail host names without priority (mail.example.com, not 10 mail.example.com). A and AAAA look up every address of the host, IPv4 and IPv6 alike, and any one may match; write an IPv6 address in its shortest form. SRV: the target is the full name (_sip._tcp.example.com) and each answer reads priority weight port target (10 60 5060 sip.example.com); expected_value is either all four fields, which must all match, or target:port (sip.example.com:5060), which ignores priority and weight; any other SRV expected_value is a 422."
+            "description": "Replaces the monitor's whole config, not just the keys you send: a field of the type's schema you leave out resets to its default (read the current one with get_monitor first), except HTTP detect_error_pages, which keeps its stored value when left out. Sending only port on a TCP monitor whose expected_state is closed resets it to open. A port-list TCP monitor cannot switch to a single port (422). An object whose fields depend on type, all optional unless stated. HTTP: method (GET, HEAD, POST, PUT, PATCH or DELETE, any case; default GET); expected_status_codes (non-empty list of codes 100 to 599, default [200]); keyword (case-sensitive substring the body must contain, at most 1024 characters, not with HEAD); follow_redirects (default true); verify_ssl (default true; false skips TLS verification, so the monitor can never report TLS_INVALID); request_headers (object of name to value: at most 20, a name at most 128 characters of letters, digits and ! # $ % & ' * + - . ^ _ ` | ~, a value at most 1024 bytes of printable ASCII, space or tab, the whole object at most 8192 bytes as JSON; names differing only in case, and Host, Content-Length, Transfer-Encoding, Connection, Upgrade, TE, Trailer, Keep-Alive, CF-Connecting-IP or any Proxy-* name, are a 422); request_body (string, at most 8192 bytes as UTF-8, needs POST, PUT, PATCH or DELETE). Reads return every request_headers value as the literal __FETTLE_UNCHANGED__; writing that literal back in an update keeps the stored value (on create it is a 422). PING: packet_count (1 to 20, default 4). SSL: warn_before_days (1 to 365, default 14; the first expiry alert, then again at 30, 14, 7 and 1 day left, whichever come after it) and port (1 to 65535, default 443). TCP: either port (1 to 65535) with expected_state \"open\" (default) or \"closed\", or ports (1 to 20 distinct ports that must all be closed, which needs expected_state \"closed\", exactly one region and interval_seconds of at least 300; a check fails when any of them accepts a connection, and the monitor goes DOWN once confirmation_threshold failures confirm it). Both port and ports, or neither, is a 422; expected_state values are lowercase. DNS: record_type (A, AAAA, CNAME, MX, TXT, NS or SRV; required) and expected_value (at most 2048 characters). With expected_value one answer must equal it (case-insensitive, ignoring surrounding spaces and a trailing dot; exact for TXT); without it any answer passes. MX answers are the mail host names without priority (mail.example.com, not 10 mail.example.com). A and AAAA look up every address of the host, IPv4 and IPv6 alike, and any one may match; write an IPv6 address in its shortest form. SRV: the target is the full name (_sip._tcp.example.com) and each answer reads priority weight port target (10 60 5060 sip.example.com); expected_value is either all four fields, which must all match, or target:port (sip.example.com:5060), which ignores priority and weight; any other SRV expected_value is a 422."
           },
           "confirmation_threshold": {
             "maximum": 10,
@@ -4257,7 +4257,7 @@
     {
       "name": "list_incidents",
       "title": "List incidents",
-      "description": "List the organization's monitor and heartbeat incidents, newest first (or by attention with sort), to see what is or was down and which alerts went out. Each item has id, monitor_id or heartbeat_id (exactly one is set), monitor (id, name and type) and heartbeat (id and name), of which one is null, started_at, created_at, resolved_at (null while open), resolution (why it closed: RECOVERED, or PAUSED, DELETED or PLAN_LIMIT when its source stopped being checked; null while open), cause, cause_detail (the raw check error), acknowledged_at, acknowledged_by_user (id and name; may be null on an acknowledged incident: a Telegram acknowledgement, an older one, or a deleted user) and notification_logs: the alerts sent, oldest first, each with id, channel_type (EMAIL, TELEGRAM, WEBHOOK, SLACK or DISCORD), destination (may be masked), channel_label (the channel's label when the alert was sent; can be null), event (TRIGGERED for the first alert only, RESOLVED for the recovery; reminders are not logged per incident), sent_at, status (PENDING while a webhook, Slack or Discord delivery is still being tried, then SENT or FAILED) and error (the last delivery error). started_at is the outage start: the first failing check of the streak (for a heartbeat, the missed deadline, or when the /fail ping arrived). created_at is when the incident was confirmed and its first alert went out, often minutes after started_at. resolved_at is when it ended: the check that confirmed recovery, or the pause, deletion or plan downgrade that closed it (null while open). acknowledged_at is when someone acknowledged it (null if nobody has). An incident's duration is resolved_at minus started_at. For one incident's full record use get_incident; for the checks behind it use list_check_results; incidents posted on a status page are list_status_page_incidents. An incident resolves by itself when its monitor or heartbeat recovers. Returns a page: items plus total, page, size and pages. An invalid value is a 422 naming the argument. Example: {\"status\": \"open\", \"size\": 50}",
+      "description": "List the organization's monitor and heartbeat incidents, newest first (or by attention with sort), to see what is or was down and which alerts went out. Each item has id, monitor_id or heartbeat_id (exactly one is set), monitor (id, name and type) and heartbeat (id and name), of which one is null, started_at, created_at, resolved_at (null while open), resolution (why it closed: RECOVERED, or PAUSED, DELETED or PLAN_LIMIT when its source stopped being checked; null while open), cause, cause_detail (the raw check error), kind, regions, escalated_at, acknowledged_at, acknowledged_by_user (id and name; may be null on an acknowledged incident: a Telegram acknowledgement, an older one, or a deleted user) and notification_logs: the alerts sent, oldest first, each with id, channel_type (EMAIL, TELEGRAM, WEBHOOK, SLACK or DISCORD), destination (may be masked), channel_label (the channel's label when the alert was sent; can be null), event (TRIGGERED for the first alert only, RESOLVED for the recovery; reminders are not logged per incident), sent_at, status (PENDING while a webhook, Slack or Discord delivery is still being tried, then SENT or FAILED) and error (the last delivery error). kind: DOWN (unreachable from every region) or PARTIAL (unreachable from some regions while the others reach it); regions: code and display_name of each region a partial incident was unreachable from (empty if it was never partial); escalated_at: when a partial incident became unreachable from every region (null if it never did). started_at is the outage start: the first failing check of the streak (for a heartbeat, the missed deadline, or when the /fail ping arrived). created_at is when the incident was confirmed and its first alert went out, often minutes after started_at. resolved_at is when it ended: the check that confirmed recovery, or the pause, deletion or plan downgrade that closed it (null while open). acknowledged_at is when someone acknowledged it (null if nobody has). An incident's duration is resolved_at minus started_at. For one incident's full record use get_incident; for the checks behind it use list_check_results; incidents posted on a status page are list_status_page_incidents. An incident resolves by itself when its monitor or heartbeat recovers. Returns a page: items plus total, page, size and pages. An invalid value is a 422 naming the argument. Example: {\"status\": \"open\", \"size\": 50}",
       "scope": "read",
       "input_schema": {
         "type": "object",
@@ -4318,6 +4318,14 @@
             "type": "string",
             "description": "Keep one failure cause, such as TIMEOUT, HTTP_5XX or HEARTBEAT_MISSED."
           },
+          "kind": {
+            "enum": [
+              "DOWN",
+              "PARTIAL"
+            ],
+            "type": "string",
+            "description": "DOWN (unreachable from every region) or PARTIAL (unreachable from some regions while the others reach it); omit it for both."
+          },
           "period_days": {
             "maximum": 365,
             "minimum": 1,
@@ -4361,6 +4369,7 @@
           "heartbeat_id",
           "status",
           "cause",
+          "kind",
           "period_days",
           "from",
           "to",
@@ -4518,6 +4527,42 @@
                     }
                   ]
                 },
+                "kind": {
+                  "type": "string",
+                  "description": "DOWN: unreachable from every region. PARTIAL: unreachable from some regions while the others reach it. Known values: DOWN, PARTIAL."
+                },
+                "regions": {
+                  "description": "The regions the target was unreachable from while the incident was partial; empty for an incident that was never partial.",
+                  "items": {
+                    "properties": {
+                      "code": {
+                        "description": "The stable region code, such as eu-central.",
+                        "type": "string"
+                      },
+                      "display_name": {
+                        "description": "The region's current display name.",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "display_name"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "escalated_at": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "When a partial incident became unreachable from every region; null if it never did."
+                },
                 "last_notified_at": {
                   "anyOf": [
                     {
@@ -4635,7 +4680,7 @@
                       },
                       "event": {
                         "type": "string",
-                        "description": "Known values: TRIGGERED, RESOLVED, SSL_EXPIRY, SSL_RENEWAL_OVERDUE, SSL_COVERAGE_LOST, CHANGE_DETECTED, DOMAIN_EXPIRY, DOMAIN_ON_HOLD, DOMAIN_NOT_IN_REGISTRY, REMINDER."
+                        "description": "Known values: TRIGGERED, RESOLVED, SSL_EXPIRY, SSL_RENEWAL_OVERDUE, SSL_COVERAGE_LOST, CHANGE_DETECTED, DOMAIN_EXPIRY, DOMAIN_ON_HOLD, DOMAIN_NOT_IN_REGISTRY, REMINDER, ERROR_PAGE_FOUND, ERROR_PAGE_CLEARED."
                       },
                       "sent_at": {
                         "type": "string"
@@ -4691,6 +4736,9 @@
                 "resolution",
                 "cause",
                 "cause_detail",
+                "kind",
+                "regions",
+                "escalated_at",
                 "last_notified_at",
                 "acknowledged_at",
                 "acknowledged_by",
@@ -4891,6 +4939,42 @@
               }
             ]
           },
+          "kind": {
+            "type": "string",
+            "description": "DOWN: unreachable from every region. PARTIAL: unreachable from some regions while the others reach it. Known values: DOWN, PARTIAL."
+          },
+          "regions": {
+            "description": "The regions the target was unreachable from while the incident was partial; empty for an incident that was never partial.",
+            "items": {
+              "properties": {
+                "code": {
+                  "description": "The stable region code, such as eu-central.",
+                  "type": "string"
+                },
+                "display_name": {
+                  "description": "The region's current display name.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "display_name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "escalated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When a partial incident became unreachable from every region; null if it never did."
+          },
           "last_notified_at": {
             "anyOf": [
               {
@@ -5008,7 +5092,7 @@
                 },
                 "event": {
                   "type": "string",
-                  "description": "Known values: TRIGGERED, RESOLVED, SSL_EXPIRY, SSL_RENEWAL_OVERDUE, SSL_COVERAGE_LOST, CHANGE_DETECTED, DOMAIN_EXPIRY, DOMAIN_ON_HOLD, DOMAIN_NOT_IN_REGISTRY, REMINDER."
+                  "description": "Known values: TRIGGERED, RESOLVED, SSL_EXPIRY, SSL_RENEWAL_OVERDUE, SSL_COVERAGE_LOST, CHANGE_DETECTED, DOMAIN_EXPIRY, DOMAIN_ON_HOLD, DOMAIN_NOT_IN_REGISTRY, REMINDER, ERROR_PAGE_FOUND, ERROR_PAGE_CLEARED."
                 },
                 "sent_at": {
                   "type": "string"
@@ -5064,6 +5148,9 @@
           "resolution",
           "cause",
           "cause_detail",
+          "kind",
+          "regions",
+          "escalated_at",
           "last_notified_at",
           "acknowledged_at",
           "acknowledged_by",
@@ -8583,7 +8670,7 @@
     {
       "name": "get_incident",
       "title": "Get an incident",
-      "description": "Read one incident in full, with every alert sent for it. It has id, monitor_id or heartbeat_id (exactly one is set), monitor (id, name and type) or heartbeat (id and name), source_deleted, started_at, created_at, resolved_at, resolution (RECOVERED is a real recovery; PAUSED, DELETED and PLAN_LIMIT closed the incident because its source stopped being checked; null while open), cause, cause_detail, last_notified_at, acknowledged_at, acknowledged_by, acknowledged_via, acknowledged_by_label, acknowledged_by_user, renotify_count (how many reminders listed this incident) and notification_logs (each alert attempt: id, channel_type, destination, channel_label (the channel's label when the alert was sent; null for a channel without a label, a member's own email, a fallback email or an alert older than the field), event TRIGGERED (the first alert only; reminders are not logged here) or RESOLVED, sent_at, status PENDING, SENT or FAILED, and error; SSL alerts (SSL_EXPIRY, SSL_RENEWAL_OVERDUE, SSL_COVERAGE_LOST), change alerts (CHANGE_DETECTED) and domain alerts (DOMAIN_EXPIRY, DOMAIN_ON_HOLD, DOMAIN_NOT_IN_REGISTRY) are not tied to an incident and never appear here). started_at is the outage start: the first failing check of the streak (for a heartbeat, the missed deadline, or when the /fail ping arrived). created_at is when the incident was confirmed and its first alert went out, often minutes after started_at. resolved_at is when it ended: the check that confirmed recovery, or the pause, deletion or plan downgrade that closed it (null while open). acknowledged_at is when someone acknowledged it (null if nobody has). An incident's duration is resolved_at minus started_at. When source_deleted is true the monitor or heartbeat is deleted: do not call its tools with its id. Use it to tell whether its alerts were delivered and who acknowledged it: acknowledged_by is the Fettle user's uuid (null for a Telegram tap), acknowledged_by_user that user's id and name (null for a Telegram tap, an acknowledgement recorded before the source was stored or a deleted user), acknowledged_via the source (DASHBOARD, API_KEY, MCP or TELEGRAM; null when unacknowledged or acknowledged before the source was recorded) and acknowledged_by_label the actor that is not a Fettle user (the Telegram name, the API key name or the MCP client name). MCP means acknowledged through the remote Fettle MCP endpoint (label: the connected app's name, or the API key's name when that connection uses a key); the stdio fettle-mcp package and any REST call with an API key record API_KEY (label: the key's name). For the person's email use get_incident_context. destination is an email address, a Telegram chat id, or only scheme://host/… of a webhook. To find incidents use list_incidents; to stop its reminders use acknowledge_incident.",
+      "description": "Read one incident in full, with every alert sent for it. It has id, monitor_id or heartbeat_id (exactly one is set), monitor (id, name and type) or heartbeat (id and name), source_deleted, started_at, created_at, resolved_at, resolution (RECOVERED is a real recovery; PAUSED, DELETED and PLAN_LIMIT closed the incident because its source stopped being checked; null while open), cause, cause_detail, kind, regions, escalated_at, last_notified_at, acknowledged_at, acknowledged_by, acknowledged_via, acknowledged_by_label, acknowledged_by_user, renotify_count (how many reminders listed this incident) and notification_logs (each alert attempt: id, channel_type, destination, channel_label (the channel's label when the alert was sent; null for a channel without a label, a member's own email, a fallback email or an alert older than the field), event TRIGGERED (the first alert only; reminders are not logged here) or RESOLVED, sent_at, status PENDING, SENT or FAILED, and error; SSL alerts (SSL_EXPIRY, SSL_RENEWAL_OVERDUE, SSL_COVERAGE_LOST), change alerts (CHANGE_DETECTED), domain alerts (DOMAIN_EXPIRY, DOMAIN_ON_HOLD, DOMAIN_NOT_IN_REGISTRY) and error page alerts (ERROR_PAGE_FOUND, ERROR_PAGE_CLEARED) are not tied to an incident and never appear here). kind: DOWN (unreachable from every region) or PARTIAL (unreachable from some regions while the others reach it); regions: code and display_name of each region a partial incident was unreachable from (empty if it was never partial); escalated_at: when a partial incident became unreachable from every region (null if it never did). started_at is the outage start: the first failing check of the streak (for a heartbeat, the missed deadline, or when the /fail ping arrived). created_at is when the incident was confirmed and its first alert went out, often minutes after started_at. resolved_at is when it ended: the check that confirmed recovery, or the pause, deletion or plan downgrade that closed it (null while open). acknowledged_at is when someone acknowledged it (null if nobody has). An incident's duration is resolved_at minus started_at. When source_deleted is true the monitor or heartbeat is deleted: do not call its tools with its id. Use it to tell whether its alerts were delivered and who acknowledged it: acknowledged_by is the Fettle user's uuid (null for a Telegram tap), acknowledged_by_user that user's id and name (null for a Telegram tap, an acknowledgement recorded before the source was stored or a deleted user), acknowledged_via the source (DASHBOARD, API_KEY, MCP or TELEGRAM; null when unacknowledged or acknowledged before the source was recorded) and acknowledged_by_label the actor that is not a Fettle user (the Telegram name, the API key name or the MCP client name). MCP means acknowledged through the remote Fettle MCP endpoint (label: the connected app's name, or the API key's name when that connection uses a key); the stdio fettle-mcp package and any REST call with an API key record API_KEY (label: the key's name). For the person's email use get_incident_context. destination is an email address, a Telegram chat id, or only scheme://host/… of a webhook. To find incidents use list_incidents; to stop its reminders use acknowledge_incident.",
       "scope": "read",
       "input_schema": {
         "type": "object",
@@ -8743,6 +8830,42 @@
               }
             ]
           },
+          "kind": {
+            "type": "string",
+            "description": "DOWN: unreachable from every region. PARTIAL: unreachable from some regions while the others reach it. Known values: DOWN, PARTIAL."
+          },
+          "regions": {
+            "description": "The regions the target was unreachable from while the incident was partial; empty for an incident that was never partial.",
+            "items": {
+              "properties": {
+                "code": {
+                  "description": "The stable region code, such as eu-central.",
+                  "type": "string"
+                },
+                "display_name": {
+                  "description": "The region's current display name.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "display_name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "escalated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When a partial incident became unreachable from every region; null if it never did."
+          },
           "last_notified_at": {
             "anyOf": [
               {
@@ -8860,7 +8983,7 @@
                 },
                 "event": {
                   "type": "string",
-                  "description": "Known values: TRIGGERED, RESOLVED, SSL_EXPIRY, SSL_RENEWAL_OVERDUE, SSL_COVERAGE_LOST, CHANGE_DETECTED, DOMAIN_EXPIRY, DOMAIN_ON_HOLD, DOMAIN_NOT_IN_REGISTRY, REMINDER."
+                  "description": "Known values: TRIGGERED, RESOLVED, SSL_EXPIRY, SSL_RENEWAL_OVERDUE, SSL_COVERAGE_LOST, CHANGE_DETECTED, DOMAIN_EXPIRY, DOMAIN_ON_HOLD, DOMAIN_NOT_IN_REGISTRY, REMINDER, ERROR_PAGE_FOUND, ERROR_PAGE_CLEARED."
                 },
                 "sent_at": {
                   "type": "string"
@@ -8916,6 +9039,9 @@
           "resolution",
           "cause",
           "cause_detail",
+          "kind",
+          "regions",
+          "escalated_at",
           "last_notified_at",
           "acknowledged_at",
           "acknowledged_by",
@@ -12371,7 +12497,7 @@
                   "type": "boolean"
                 },
                 "incidents_since": {
-                  "description": "Up to 10 incidents that started after the deploy, newest first.",
+                  "description": "Up to 10 incidents that started, or escalated to a full outage, after the deploy, newest first.",
                   "items": {
                     "properties": {
                       "incident_id": {

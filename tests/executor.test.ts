@@ -697,6 +697,21 @@ describe("arguments added in the 2.0.0 contract", () => {
   });
 });
 
+describe("arguments added in the 2.1.0 contract", () => {
+  async function sentQuery(args: Record<string, unknown>): Promise<URLSearchParams> {
+    const stub = stubFetch({ status: 200, body: { items: [] } });
+    await executorWith(stub).execute(tool("list_incidents"), args);
+    return new URL(stub.calls[0]!.url).searchParams;
+  }
+
+  it("sends list_incidents' kind filter and keeps the 30-day default", async () => {
+    const query = await sentQuery({ kind: "PARTIAL" });
+    expect(query.getAll("kind")).toEqual(["PARTIAL"]);
+    expect(query.get("period_days")).toBe("30");
+    expect((await sentQuery({})).has("kind")).toBe(false);
+  });
+});
+
 describe("default query and local flags (list_incidents)", () => {
   async function sentQuery(args: Record<string, unknown>): Promise<URLSearchParams> {
     const stub = stubFetch({ status: 200, body: { items: [] } });

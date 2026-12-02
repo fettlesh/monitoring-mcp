@@ -834,6 +834,42 @@ describe("text and fields changed in the 2.0.0 contract", () => {
   });
 });
 
+describe("text and fields changed in the 2.1.0 contract", () => {
+  const PARTIAL = "unreachable from some regions while the others reach it";
+
+  it("gives every incident output kind, regions and escalated_at", () => {
+    for (const name of ["list_incidents", "get_incident", "acknowledge_incident"]) {
+      const schema = findTool(vendored, name)!.output_schema!;
+      const incident = (
+        name === "list_incidents"
+          ? (schema.properties as Record<string, { items: object }>)["items"]!.items
+          : schema
+      ) as { properties: Record<string, unknown>; required: string[] };
+      for (const field of ["kind", "regions", "escalated_at"]) {
+        expect(incident.properties, `${name}.${field}`).toHaveProperty(field);
+        expect(incident.required, `${name}.${field}`).toContain(field);
+      }
+    }
+  });
+
+  it("filters list_incidents by kind", () => {
+    const incidents = findTool(vendored, "list_incidents")!;
+    expect(incidents.operation.query).toContain("kind");
+    const kind = (
+      incidents.input_schema.properties as unknown as Record<
+        string,
+        { enum: string[]; description: string }
+      >
+    )["kind"]!;
+    expect(kind.enum).toEqual(["DOWN", "PARTIAL"]);
+    expect(kind.description).toContain(PARTIAL);
+  });
+
+  it("explains a partial incident in the agent guide", () => {
+    expect(vendored.instructions).toContain(`A PARTIAL incident: ${PARTIAL}.`);
+  });
+});
+
 describe("operation default_query, default_query_unless and local_flags", () => {
   function withOperation(extra: Record<string, unknown>): Record<string, unknown> {
     const document = validDocument();

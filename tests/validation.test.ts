@@ -214,6 +214,17 @@ describe("list_incidents sort", () => {
   });
 });
 
+describe("list_incidents kind", () => {
+  it("accepts DOWN and PARTIAL", () => {
+    expect(check("list_incidents", { kind: "DOWN" })).toBeNull();
+    expect(check("list_incidents", { kind: "PARTIAL" })).toBeNull();
+  });
+
+  it("refuses any other kind before a request is spent", () => {
+    expect(check("list_incidents", { kind: "DEGRADED" })).toContain("kind");
+  });
+});
+
 describe("domain_expiry_enabled", () => {
   it("is accepted on create_monitor, update_monitor and each bulk_create_monitors item", () => {
     expect(
