@@ -870,6 +870,47 @@ describe("text and fields changed in the 2.1.0 contract", () => {
   });
 });
 
+describe("fields added in the 2.2.0 contract", () => {
+  const MONITOR_OUTPUTS = [
+    "get_monitor",
+    "create_monitor",
+    "update_monitor",
+    "pause_monitor",
+    "resume_monitor",
+    "check_now",
+  ];
+
+  it("gives every full monitor output an optional, nullable error_page block", () => {
+    for (const name of MONITOR_OUTPUTS) {
+      const schema = findTool(vendored, name)!.output_schema! as {
+        properties: Record<string, { anyOf: Array<Record<string, unknown>> }>;
+        required: string[];
+      };
+      const errorPage = schema.properties["error_page"];
+      expect(errorPage, name).toBeDefined();
+      expect(schema.required, name).not.toContain("error_page");
+      expect(errorPage!.anyOf, name).toContainEqual({ type: "null" });
+      const block = errorPage!.anyOf.find((option) => option["type"] === "object") as {
+        required: string[];
+      };
+      expect(block.required, name).toEqual(["kind", "line", "region", "detected_at"]);
+    }
+  });
+
+  it("tells the agent the matched line is text from the monitored site", () => {
+    const schema = findTool(vendored, "get_monitor")!.output_schema! as {
+      properties: Record<
+        string,
+        { anyOf: Array<{ properties?: Record<string, { description: string }> }> }
+      >;
+    };
+    const block = schema.properties["error_page"]!.anyOf.find(
+      (option) => option.properties,
+    );
+    expect(block!.properties!["line"]!.description).toContain("show it as text only");
+  });
+});
+
 describe("operation default_query, default_query_unless and local_flags", () => {
   function withOperation(extra: Record<string, unknown>): Record<string, unknown> {
     const document = validDocument();

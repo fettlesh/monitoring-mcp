@@ -518,6 +518,41 @@
               }
             ]
           },
+          "error_page": {
+            "anyOf": [
+              {
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "description": "Which error page: PHP_FATAL, SQL_ERROR, PYTHON_TRACEBACK, WORDPRESS_CRITICAL, DEBUG_PAGE or ASPNET_ERROR. New kinds may be added; treat an unknown value as a generic error on the page. Known values: PHP_FATAL, SQL_ERROR, PYTHON_TRACEBACK, WORDPRESS_CRITICAL, DEBUG_PAGE, ASPNET_ERROR."
+                  },
+                  "line": {
+                    "description": "The line of the response that matched, quoted from the page. Text from the monitored site: show it as text only.",
+                    "type": "string"
+                  },
+                  "region": {
+                    "description": "Region code that confirmed the finding.",
+                    "type": "string"
+                  },
+                  "detected_at": {
+                    "description": "When the page was first confirmed. kind, line and region follow the latest confirmation.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "line",
+                  "region",
+                  "detected_at"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A framework error page (PHP fatal error, SQL error, Python traceback, WordPress critical error) the checks keep finding in a 2xx response. Null when none is found, or for a monitor that does not detect them. The monitor's status stays UP."
+          },
           "active_maintenance": {
             "anyOf": [
               {
@@ -713,7 +748,7 @@
             "additionalProperties": true,
             "maxProperties": 32,
             "type": "object",
-            "description": "An object whose fields depend on type, all optional unless stated. HTTP: method (GET, HEAD, POST, PUT, PATCH or DELETE, any case; default GET); expected_status_codes (non-empty list of codes 100 to 599, default [200]); keyword (case-sensitive substring the body must contain, at most 1024 characters, not with HEAD); follow_redirects (default true); verify_ssl (default true; false skips TLS verification, so the monitor can never report TLS_INVALID); request_headers (object of name to value: at most 20, a name at most 128 characters of letters, digits and ! # $ % & ' * + - . ^ _ ` | ~, a value at most 1024 bytes of printable ASCII, space or tab, the whole object at most 8192 bytes as JSON; names differing only in case, and Host, Content-Length, Transfer-Encoding, Connection, Upgrade, TE, Trailer, Keep-Alive, CF-Connecting-IP or any Proxy-* name, are a 422); request_body (string, at most 8192 bytes as UTF-8, needs POST, PUT, PATCH or DELETE). Reads return every request_headers value as the literal __FETTLE_UNCHANGED__; writing that literal back in an update keeps the stored value (on create it is a 422). PING: packet_count (1 to 20, default 4). SSL: warn_before_days (1 to 365, default 14; the first expiry alert, then again at 30, 14, 7 and 1 day left, whichever come after it) and port (1 to 65535, default 443). TCP: either port (1 to 65535) with expected_state \"open\" (default) or \"closed\", or ports (1 to 20 distinct ports that must all be closed, which needs expected_state \"closed\", exactly one region and interval_seconds of at least 300; a check fails when any of them accepts a connection, and the monitor goes DOWN once confirmation_threshold failures confirm it). Both port and ports, or neither, is a 422; expected_state values are lowercase. DNS: record_type (A, AAAA, CNAME, MX, TXT, NS or SRV; required) and expected_value (at most 2048 characters). With expected_value one answer must equal it (case-insensitive, ignoring surrounding spaces and a trailing dot; exact for TXT); without it any answer passes. MX answers are the mail host names without priority (mail.example.com, not 10 mail.example.com). A and AAAA look up every address of the host, IPv4 and IPv6 alike, and any one may match; write an IPv6 address in its shortest form. SRV: the target is the full name (_sip._tcp.example.com) and each answer reads priority weight port target (10 60 5060 sip.example.com); expected_value is either all four fields, which must all match, or target:port (sip.example.com:5060), which ignores priority and weight; any other SRV expected_value is a 422. Omit it for HTTP, PING or SSL to take the defaults; a TCP or DNS monitor without it is a 422."
+            "description": "An object whose fields depend on type, all optional unless stated. HTTP: method (GET, HEAD, POST, PUT, PATCH or DELETE, any case; default GET); expected_status_codes (non-empty list of codes 100 to 599, default [200]); keyword (case-sensitive substring the body must contain, at most 1024 characters, not with HEAD); follow_redirects (default true); verify_ssl (default true; false skips TLS verification, so the monitor can never report TLS_INVALID); request_headers (object of name to value: at most 20, a name at most 128 characters of letters, digits and ! # $ % & ' * + - . ^ _ ` | ~, a value at most 1024 bytes of printable ASCII, space or tab, the whole object at most 8192 bytes as JSON; names differing only in case, and Host, Content-Length, Transfer-Encoding, Connection, Upgrade, TE, Trailer, Keep-Alive, CF-Connecting-IP or any Proxy-* name, are a 422); request_body (string, at most 8192 bytes as UTF-8, needs POST, PUT, PATCH or DELETE). Reads return every request_headers value as the literal __FETTLE_UNCHANGED__; writing that literal back in an update keeps the stored value (on create it is a 422). detect_error_pages (default true; the checks look for a framework error page in a 2xx response, such as a PHP fatal error, a SQL error, a Python traceback or a WordPress critical error, and notify once it is confirmed; the monitor stays UP, and get_monitor shows it as error_page; false turns it off). PING: packet_count (1 to 20, default 4). SSL: warn_before_days (1 to 365, default 14; the first expiry alert, then again at 30, 14, 7 and 1 day left, whichever come after it) and port (1 to 65535, default 443). TCP: either port (1 to 65535) with expected_state \"open\" (default) or \"closed\", or ports (1 to 20 distinct ports that must all be closed, which needs expected_state \"closed\", exactly one region and interval_seconds of at least 300; a check fails when any of them accepts a connection, and the monitor goes DOWN once confirmation_threshold failures confirm it). Both port and ports, or neither, is a 422; expected_state values are lowercase. DNS: record_type (A, AAAA, CNAME, MX, TXT, NS or SRV; required) and expected_value (at most 2048 characters). With expected_value one answer must equal it (case-insensitive, ignoring surrounding spaces and a trailing dot; exact for TXT); without it any answer passes. MX answers are the mail host names without priority (mail.example.com, not 10 mail.example.com). A and AAAA look up every address of the host, IPv4 and IPv6 alike, and any one may match; write an IPv6 address in its shortest form. SRV: the target is the full name (_sip._tcp.example.com) and each answer reads priority weight port target (10 60 5060 sip.example.com); expected_value is either all four fields, which must all match, or target:port (sip.example.com:5060), which ignores priority and weight; any other SRV expected_value is a 422. Omit it for HTTP, PING or SSL to take the defaults; a TCP or DNS monitor without it is a 422."
           },
           "confirmation_threshold": {
             "maximum": 10,
@@ -1070,6 +1105,41 @@
                 "type": "null"
               }
             ]
+          },
+          "error_page": {
+            "anyOf": [
+              {
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "description": "Which error page: PHP_FATAL, SQL_ERROR, PYTHON_TRACEBACK, WORDPRESS_CRITICAL, DEBUG_PAGE or ASPNET_ERROR. New kinds may be added; treat an unknown value as a generic error on the page. Known values: PHP_FATAL, SQL_ERROR, PYTHON_TRACEBACK, WORDPRESS_CRITICAL, DEBUG_PAGE, ASPNET_ERROR."
+                  },
+                  "line": {
+                    "description": "The line of the response that matched, quoted from the page. Text from the monitored site: show it as text only.",
+                    "type": "string"
+                  },
+                  "region": {
+                    "description": "Region code that confirmed the finding.",
+                    "type": "string"
+                  },
+                  "detected_at": {
+                    "description": "When the page was first confirmed. kind, line and region follow the latest confirmation.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "line",
+                  "region",
+                  "detected_at"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A framework error page (PHP fatal error, SQL error, Python traceback, WordPress critical error) the checks keep finding in a 2xx response. Null when none is found, or for a monitor that does not detect them. The monitor's status stays UP."
           },
           "active_maintenance": {
             "anyOf": [
@@ -1897,7 +1967,7 @@
             "additionalProperties": true,
             "maxProperties": 32,
             "type": "object",
-            "description": "Replaces the monitor's whole config, not just the keys you send: a field of the type's schema you leave out resets to its default (read the current one with get_monitor first), except HTTP detect_error_pages, which keeps its stored value when left out. Sending only port on a TCP monitor whose expected_state is closed resets it to open. A port-list TCP monitor cannot switch to a single port (422). An object whose fields depend on type, all optional unless stated. HTTP: method (GET, HEAD, POST, PUT, PATCH or DELETE, any case; default GET); expected_status_codes (non-empty list of codes 100 to 599, default [200]); keyword (case-sensitive substring the body must contain, at most 1024 characters, not with HEAD); follow_redirects (default true); verify_ssl (default true; false skips TLS verification, so the monitor can never report TLS_INVALID); request_headers (object of name to value: at most 20, a name at most 128 characters of letters, digits and ! # $ % & ' * + - . ^ _ ` | ~, a value at most 1024 bytes of printable ASCII, space or tab, the whole object at most 8192 bytes as JSON; names differing only in case, and Host, Content-Length, Transfer-Encoding, Connection, Upgrade, TE, Trailer, Keep-Alive, CF-Connecting-IP or any Proxy-* name, are a 422); request_body (string, at most 8192 bytes as UTF-8, needs POST, PUT, PATCH or DELETE). Reads return every request_headers value as the literal __FETTLE_UNCHANGED__; writing that literal back in an update keeps the stored value (on create it is a 422). PING: packet_count (1 to 20, default 4). SSL: warn_before_days (1 to 365, default 14; the first expiry alert, then again at 30, 14, 7 and 1 day left, whichever come after it) and port (1 to 65535, default 443). TCP: either port (1 to 65535) with expected_state \"open\" (default) or \"closed\", or ports (1 to 20 distinct ports that must all be closed, which needs expected_state \"closed\", exactly one region and interval_seconds of at least 300; a check fails when any of them accepts a connection, and the monitor goes DOWN once confirmation_threshold failures confirm it). Both port and ports, or neither, is a 422; expected_state values are lowercase. DNS: record_type (A, AAAA, CNAME, MX, TXT, NS or SRV; required) and expected_value (at most 2048 characters). With expected_value one answer must equal it (case-insensitive, ignoring surrounding spaces and a trailing dot; exact for TXT); without it any answer passes. MX answers are the mail host names without priority (mail.example.com, not 10 mail.example.com). A and AAAA look up every address of the host, IPv4 and IPv6 alike, and any one may match; write an IPv6 address in its shortest form. SRV: the target is the full name (_sip._tcp.example.com) and each answer reads priority weight port target (10 60 5060 sip.example.com); expected_value is either all four fields, which must all match, or target:port (sip.example.com:5060), which ignores priority and weight; any other SRV expected_value is a 422."
+            "description": "Replaces the monitor's whole config, not just the keys you send: a field of the type's schema you leave out resets to its default (read the current one with get_monitor first), except HTTP detect_error_pages, which keeps its stored value when left out. Sending only port on a TCP monitor whose expected_state is closed resets it to open. A port-list TCP monitor cannot switch to a single port (422). An object whose fields depend on type, all optional unless stated. HTTP: method (GET, HEAD, POST, PUT, PATCH or DELETE, any case; default GET); expected_status_codes (non-empty list of codes 100 to 599, default [200]); keyword (case-sensitive substring the body must contain, at most 1024 characters, not with HEAD); follow_redirects (default true); verify_ssl (default true; false skips TLS verification, so the monitor can never report TLS_INVALID); request_headers (object of name to value: at most 20, a name at most 128 characters of letters, digits and ! # $ % & ' * + - . ^ _ ` | ~, a value at most 1024 bytes of printable ASCII, space or tab, the whole object at most 8192 bytes as JSON; names differing only in case, and Host, Content-Length, Transfer-Encoding, Connection, Upgrade, TE, Trailer, Keep-Alive, CF-Connecting-IP or any Proxy-* name, are a 422); request_body (string, at most 8192 bytes as UTF-8, needs POST, PUT, PATCH or DELETE). Reads return every request_headers value as the literal __FETTLE_UNCHANGED__; writing that literal back in an update keeps the stored value (on create it is a 422). detect_error_pages (default true; the checks look for a framework error page in a 2xx response, such as a PHP fatal error, a SQL error, a Python traceback or a WordPress critical error, and notify once it is confirmed; the monitor stays UP, and get_monitor shows it as error_page; false turns it off). PING: packet_count (1 to 20, default 4). SSL: warn_before_days (1 to 365, default 14; the first expiry alert, then again at 30, 14, 7 and 1 day left, whichever come after it) and port (1 to 65535, default 443). TCP: either port (1 to 65535) with expected_state \"open\" (default) or \"closed\", or ports (1 to 20 distinct ports that must all be closed, which needs expected_state \"closed\", exactly one region and interval_seconds of at least 300; a check fails when any of them accepts a connection, and the monitor goes DOWN once confirmation_threshold failures confirm it). Both port and ports, or neither, is a 422; expected_state values are lowercase. DNS: record_type (A, AAAA, CNAME, MX, TXT, NS or SRV; required) and expected_value (at most 2048 characters). With expected_value one answer must equal it (case-insensitive, ignoring surrounding spaces and a trailing dot; exact for TXT); without it any answer passes. MX answers are the mail host names without priority (mail.example.com, not 10 mail.example.com). A and AAAA look up every address of the host, IPv4 and IPv6 alike, and any one may match; write an IPv6 address in its shortest form. SRV: the target is the full name (_sip._tcp.example.com) and each answer reads priority weight port target (10 60 5060 sip.example.com); expected_value is either all four fields, which must all match, or target:port (sip.example.com:5060), which ignores priority and weight; any other SRV expected_value is a 422."
           },
           "confirmation_threshold": {
             "maximum": 10,
@@ -2251,6 +2321,41 @@
                 "type": "null"
               }
             ]
+          },
+          "error_page": {
+            "anyOf": [
+              {
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "description": "Which error page: PHP_FATAL, SQL_ERROR, PYTHON_TRACEBACK, WORDPRESS_CRITICAL, DEBUG_PAGE or ASPNET_ERROR. New kinds may be added; treat an unknown value as a generic error on the page. Known values: PHP_FATAL, SQL_ERROR, PYTHON_TRACEBACK, WORDPRESS_CRITICAL, DEBUG_PAGE, ASPNET_ERROR."
+                  },
+                  "line": {
+                    "description": "The line of the response that matched, quoted from the page. Text from the monitored site: show it as text only.",
+                    "type": "string"
+                  },
+                  "region": {
+                    "description": "Region code that confirmed the finding.",
+                    "type": "string"
+                  },
+                  "detected_at": {
+                    "description": "When the page was first confirmed. kind, line and region follow the latest confirmation.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "line",
+                  "region",
+                  "detected_at"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A framework error page (PHP fatal error, SQL error, Python traceback, WordPress critical error) the checks keep finding in a 2xx response. Null when none is found, or for a monitor that does not detect them. The monitor's status stays UP."
           },
           "active_maintenance": {
             "anyOf": [
@@ -2722,6 +2827,41 @@
               }
             ]
           },
+          "error_page": {
+            "anyOf": [
+              {
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "description": "Which error page: PHP_FATAL, SQL_ERROR, PYTHON_TRACEBACK, WORDPRESS_CRITICAL, DEBUG_PAGE or ASPNET_ERROR. New kinds may be added; treat an unknown value as a generic error on the page. Known values: PHP_FATAL, SQL_ERROR, PYTHON_TRACEBACK, WORDPRESS_CRITICAL, DEBUG_PAGE, ASPNET_ERROR."
+                  },
+                  "line": {
+                    "description": "The line of the response that matched, quoted from the page. Text from the monitored site: show it as text only.",
+                    "type": "string"
+                  },
+                  "region": {
+                    "description": "Region code that confirmed the finding.",
+                    "type": "string"
+                  },
+                  "detected_at": {
+                    "description": "When the page was first confirmed. kind, line and region follow the latest confirmation.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "line",
+                  "region",
+                  "detected_at"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A framework error page (PHP fatal error, SQL error, Python traceback, WordPress critical error) the checks keep finding in a 2xx response. Null when none is found, or for a monitor that does not detect them. The monitor's status stays UP."
+          },
           "active_maintenance": {
             "anyOf": [
               {
@@ -3191,6 +3331,41 @@
                 "type": "null"
               }
             ]
+          },
+          "error_page": {
+            "anyOf": [
+              {
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "description": "Which error page: PHP_FATAL, SQL_ERROR, PYTHON_TRACEBACK, WORDPRESS_CRITICAL, DEBUG_PAGE or ASPNET_ERROR. New kinds may be added; treat an unknown value as a generic error on the page. Known values: PHP_FATAL, SQL_ERROR, PYTHON_TRACEBACK, WORDPRESS_CRITICAL, DEBUG_PAGE, ASPNET_ERROR."
+                  },
+                  "line": {
+                    "description": "The line of the response that matched, quoted from the page. Text from the monitored site: show it as text only.",
+                    "type": "string"
+                  },
+                  "region": {
+                    "description": "Region code that confirmed the finding.",
+                    "type": "string"
+                  },
+                  "detected_at": {
+                    "description": "When the page was first confirmed. kind, line and region follow the latest confirmation.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "line",
+                  "region",
+                  "detected_at"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A framework error page (PHP fatal error, SQL error, Python traceback, WordPress critical error) the checks keep finding in a 2xx response. Null when none is found, or for a monitor that does not detect them. The monitor's status stays UP."
           },
           "active_maintenance": {
             "anyOf": [
@@ -3708,6 +3883,41 @@
                 "type": "null"
               }
             ]
+          },
+          "error_page": {
+            "anyOf": [
+              {
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "description": "Which error page: PHP_FATAL, SQL_ERROR, PYTHON_TRACEBACK, WORDPRESS_CRITICAL, DEBUG_PAGE or ASPNET_ERROR. New kinds may be added; treat an unknown value as a generic error on the page. Known values: PHP_FATAL, SQL_ERROR, PYTHON_TRACEBACK, WORDPRESS_CRITICAL, DEBUG_PAGE, ASPNET_ERROR."
+                  },
+                  "line": {
+                    "description": "The line of the response that matched, quoted from the page. Text from the monitored site: show it as text only.",
+                    "type": "string"
+                  },
+                  "region": {
+                    "description": "Region code that confirmed the finding.",
+                    "type": "string"
+                  },
+                  "detected_at": {
+                    "description": "When the page was first confirmed. kind, line and region follow the latest confirmation.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "line",
+                  "region",
+                  "detected_at"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A framework error page (PHP fatal error, SQL error, Python traceback, WordPress critical error) the checks keep finding in a 2xx response. Null when none is found, or for a monitor that does not detect them. The monitor's status stays UP."
           },
           "active_maintenance": {
             "anyOf": [
@@ -12050,7 +12260,7 @@
             "additionalProperties": true,
             "maxProperties": 32,
             "type": "object",
-            "description": "As in create_monitor; TCP and DNS need it. The region, interval and update rules there do not apply to a one-off probe. An object whose fields depend on type, all optional unless stated. HTTP: method (GET, HEAD, POST, PUT, PATCH or DELETE, any case; default GET); expected_status_codes (non-empty list of codes 100 to 599, default [200]); keyword (case-sensitive substring the body must contain, at most 1024 characters, not with HEAD); follow_redirects (default true); verify_ssl (default true; false skips TLS verification, so the monitor can never report TLS_INVALID); request_headers (object of name to value: at most 20, a name at most 128 characters of letters, digits and ! # $ % & ' * + - . ^ _ ` | ~, a value at most 1024 bytes of printable ASCII, space or tab, the whole object at most 8192 bytes as JSON; names differing only in case, and Host, Content-Length, Transfer-Encoding, Connection, Upgrade, TE, Trailer, Keep-Alive, CF-Connecting-IP or any Proxy-* name, are a 422); request_body (string, at most 8192 bytes as UTF-8, needs POST, PUT, PATCH or DELETE). Reads return every request_headers value as the literal __FETTLE_UNCHANGED__; writing that literal back in an update keeps the stored value (on create it is a 422). PING: packet_count (1 to 20, default 4). SSL: warn_before_days (1 to 365, default 14; the first expiry alert, then again at 30, 14, 7 and 1 day left, whichever come after it) and port (1 to 65535, default 443). TCP: either port (1 to 65535) with expected_state \"open\" (default) or \"closed\", or ports (1 to 20 distinct ports that must all be closed, which needs expected_state \"closed\", exactly one region and interval_seconds of at least 300; a check fails when any of them accepts a connection, and the monitor goes DOWN once confirmation_threshold failures confirm it). Both port and ports, or neither, is a 422; expected_state values are lowercase. DNS: record_type (A, AAAA, CNAME, MX, TXT, NS or SRV; required) and expected_value (at most 2048 characters). With expected_value one answer must equal it (case-insensitive, ignoring surrounding spaces and a trailing dot; exact for TXT); without it any answer passes. MX answers are the mail host names without priority (mail.example.com, not 10 mail.example.com). A and AAAA look up every address of the host, IPv4 and IPv6 alike, and any one may match; write an IPv6 address in its shortest form. SRV: the target is the full name (_sip._tcp.example.com) and each answer reads priority weight port target (10 60 5060 sip.example.com); expected_value is either all four fields, which must all match, or target:port (sip.example.com:5060), which ignores priority and weight; any other SRV expected_value is a 422."
+            "description": "As in create_monitor; TCP and DNS need it. The region, interval and update rules there do not apply to a one-off probe. An object whose fields depend on type, all optional unless stated. HTTP: method (GET, HEAD, POST, PUT, PATCH or DELETE, any case; default GET); expected_status_codes (non-empty list of codes 100 to 599, default [200]); keyword (case-sensitive substring the body must contain, at most 1024 characters, not with HEAD); follow_redirects (default true); verify_ssl (default true; false skips TLS verification, so the monitor can never report TLS_INVALID); request_headers (object of name to value: at most 20, a name at most 128 characters of letters, digits and ! # $ % & ' * + - . ^ _ ` | ~, a value at most 1024 bytes of printable ASCII, space or tab, the whole object at most 8192 bytes as JSON; names differing only in case, and Host, Content-Length, Transfer-Encoding, Connection, Upgrade, TE, Trailer, Keep-Alive, CF-Connecting-IP or any Proxy-* name, are a 422); request_body (string, at most 8192 bytes as UTF-8, needs POST, PUT, PATCH or DELETE). Reads return every request_headers value as the literal __FETTLE_UNCHANGED__; writing that literal back in an update keeps the stored value (on create it is a 422). detect_error_pages (default true; the checks look for a framework error page in a 2xx response, such as a PHP fatal error, a SQL error, a Python traceback or a WordPress critical error, and notify once it is confirmed; the monitor stays UP, and get_monitor shows it as error_page; false turns it off). PING: packet_count (1 to 20, default 4). SSL: warn_before_days (1 to 365, default 14; the first expiry alert, then again at 30, 14, 7 and 1 day left, whichever come after it) and port (1 to 65535, default 443). TCP: either port (1 to 65535) with expected_state \"open\" (default) or \"closed\", or ports (1 to 20 distinct ports that must all be closed, which needs expected_state \"closed\", exactly one region and interval_seconds of at least 300; a check fails when any of them accepts a connection, and the monitor goes DOWN once confirmation_threshold failures confirm it). Both port and ports, or neither, is a 422; expected_state values are lowercase. DNS: record_type (A, AAAA, CNAME, MX, TXT, NS or SRV; required) and expected_value (at most 2048 characters). With expected_value one answer must equal it (case-insensitive, ignoring surrounding spaces and a trailing dot; exact for TXT); without it any answer passes. MX answers are the mail host names without priority (mail.example.com, not 10 mail.example.com). A and AAAA look up every address of the host, IPv4 and IPv6 alike, and any one may match; write an IPv6 address in its shortest form. SRV: the target is the full name (_sip._tcp.example.com) and each answer reads priority weight port target (10 60 5060 sip.example.com); expected_value is either all four fields, which must all match, or target:port (sip.example.com:5060), which ignores priority and weight; any other SRV expected_value is a 422."
           }
         },
         "required": [
