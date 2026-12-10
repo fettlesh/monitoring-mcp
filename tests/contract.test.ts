@@ -911,6 +911,51 @@ describe("fields added in the 2.2.0 contract", () => {
   });
 });
 
+describe("fields added in the 2.3.0 contract", () => {
+  const MONITOR_OUTPUTS = [
+    "get_monitor",
+    "create_monitor",
+    "update_monitor",
+    "pause_monitor",
+    "resume_monitor",
+    "check_now",
+  ];
+
+  it("returns partial_alerts_enabled as a boolean on every full monitor output", () => {
+    for (const name of MONITOR_OUTPUTS) {
+      const schema = findTool(vendored, name)!.output_schema! as {
+        properties: Record<string, { type: string }>;
+        required: string[];
+      };
+      expect(schema.properties["partial_alerts_enabled"]?.type, name).toBe("boolean");
+      expect(schema.required, name).toContain("partial_alerts_enabled");
+    }
+  });
+
+  it("accepts partial_alerts_enabled as an optional boolean on every monitor write", () => {
+    type Props = Record<
+      string,
+      { type: string; properties?: Props; items?: { properties: Props } }
+    >;
+    const inputs: Array<[string, (props: Props) => Props]> = [
+      ["create_monitor", (props) => props],
+      ["update_monitor", (props) => props],
+      ["bulk_create_monitors", (props) => props["monitors"]!.items!.properties],
+      ["bulk_update_monitors", (props) => props["changes"]!.properties!],
+    ];
+    for (const [name, pick] of inputs) {
+      const schema = findTool(vendored, name)!.input_schema as { properties: Props };
+      expect(pick(schema.properties)["partial_alerts_enabled"]?.type, name).toBe(
+        "boolean",
+      );
+    }
+    const update = findTool(vendored, "update_monitor")!.input_schema as {
+      required?: string[];
+    };
+    expect(update.required ?? []).not.toContain("partial_alerts_enabled");
+  });
+});
+
 describe("operation default_query, default_query_unless and local_flags", () => {
   function withOperation(extra: Record<string, unknown>): Record<string, unknown> {
     const document = validDocument();

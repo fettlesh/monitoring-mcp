@@ -189,7 +189,7 @@
     {
       "name": "get_monitor",
       "title": "Get a monitor",
-      "description": "Read one monitor's full configuration and current state. It has type, target, interval_seconds, timeout_seconds, regions, config, status, is_active, confirmation_threshold, channel_ids (empty means every working channel is alerted), channels (id, type and label of each bound channel, whether or not it receives alerts now; label is null for a member's own email channel and for a channel without a label; list_channels tells them apart), tags, badge_enabled, active_maintenance (the maintenance window in effect for it now: id, name and ends_at, when the window's current occurrence ends, UTC; null when none is), last_checked_at, next_run_at, and for SSL monitors ssl_expires_at and ssl_cert_info (with lifetime_days and renewal_expected_by, the two-thirds point an ACME client usually renews by), and for HTTP monitors domain_expiry_enabled and domain_expiry: null when the option is off, else {domain, status, expires_at, days_left, checked_at} for the target's registrable domain, from the registry's RDAP data. status: PENDING (not looked up yet), OK (expires_at is the registration expiry), LAPSED (the registry lists the domain as expired, in redemption or pending delete), NO_EXPIRY_DATA (the registry publishes no expiry date), UNSUPPORTED_TLD (the registry publishes no RDAP data; nothing will be alerted), NOT_FOUND (the registry has no such domain), LOOKUP_FAILED (lookups keep failing: over a week since the last answer, or three failures in a row for a domain never looked up; expires_at is the last date seen, null if none), ON_HOLD (the registry lists the domain on hold, client or server hold, so it does not resolve; expires_at is the registry's date). Date alerts go out 30, 14 and 7 days before expires_at and once it has expired, from OK, LAPSED and ON_HOLD. ON_HOLD itself alerts, and NOT_FOUND does on a domain the registry listed before, once two lookups at least a day apart agree. Use it before update_monitor, since a config you send replaces the stored one whole. Not for finding a monitor (list_monitors), its uptime (get_uptime_summary) or why it fails (list_check_results).",
+      "description": "Read one monitor's full configuration and current state. It has type, target, interval_seconds, timeout_seconds, regions, config, status, is_active, confirmation_threshold, channel_ids (empty means every working channel is alerted), channels (id, type and label of each bound channel, whether or not it receives alerts now; label is null for a member's own email channel and for a channel without a label; list_channels tells them apart), tags, badge_enabled, partial_alerts_enabled (false: no partial-outage alerts), active_maintenance (the maintenance window in effect for it now: id, name and ends_at, when the window's current occurrence ends, UTC; null when none is), last_checked_at, next_run_at, and for SSL monitors ssl_expires_at and ssl_cert_info (with lifetime_days and renewal_expected_by, the two-thirds point an ACME client usually renews by), and for HTTP monitors domain_expiry_enabled and domain_expiry: null when the option is off, else {domain, status, expires_at, days_left, checked_at} for the target's registrable domain, from the registry's RDAP data. status: PENDING (not looked up yet), OK (expires_at is the registration expiry), LAPSED (the registry lists the domain as expired, in redemption or pending delete), NO_EXPIRY_DATA (the registry publishes no expiry date), UNSUPPORTED_TLD (the registry publishes no RDAP data; nothing will be alerted), NOT_FOUND (the registry has no such domain), LOOKUP_FAILED (lookups keep failing: over a week since the last answer, or three failures in a row for a domain never looked up; expires_at is the last date seen, null if none), ON_HOLD (the registry lists the domain on hold, client or server hold, so it does not resolve; expires_at is the registry's date). Date alerts go out 30, 14 and 7 days before expires_at and once it has expired, from OK, LAPSED and ON_HOLD. ON_HOLD itself alerts, and NOT_FOUND does on a domain the registry listed before, once two lookups at least a day apart agree. Use it before update_monitor, since a config you send replaces the stored one whole. Not for finding a monitor (list_monitors), its uptime (get_uptime_summary) or why it fails (list_check_results).",
       "scope": "read",
       "input_schema": {
         "type": "object",
@@ -455,6 +455,9 @@
           "change_alerts_enabled": {
             "type": "boolean"
           },
+          "partial_alerts_enabled": {
+            "type": "boolean"
+          },
           "domain_expiry_enabled": {
             "type": "boolean"
           },
@@ -682,6 +685,7 @@
           "confirmation_threshold",
           "ssl_expires_at",
           "is_active",
+          "partial_alerts_enabled",
           "active_maintenance",
           "created_at",
           "updated_at",
@@ -779,6 +783,10 @@
           "change_alerts_enabled": {
             "type": "boolean",
             "description": "Turns on change alerts for this monitor, default false. On a DNS monitor, a confirmed NOTICE change of its DNS answers, outside maintenance and not reverted, goes to the monitor's alert channels. Certificate changes send no change alert; they show in the feed and the weekly digest, and a new certificate that stops covering a monitored host sends SSL_COVERAGE_LOST whatever this is set to."
+          },
+          "partial_alerts_enabled": {
+            "type": "boolean",
+            "description": "partial_alerts_enabled: false stops alerts about partial outages (unreachable from some regions only, alerted after 5 minutes); the incident is still recorded, and a full outage still alerts. Default true."
           },
           "domain_expiry_enabled": {
             "type": "boolean",
@@ -1043,6 +1051,9 @@
           "change_alerts_enabled": {
             "type": "boolean"
           },
+          "partial_alerts_enabled": {
+            "type": "boolean"
+          },
           "domain_expiry_enabled": {
             "type": "boolean"
           },
@@ -1270,6 +1281,7 @@
           "confirmation_threshold",
           "ssl_expires_at",
           "is_active",
+          "partial_alerts_enabled",
           "active_maintenance",
           "created_at",
           "updated_at",
@@ -1359,6 +1371,9 @@
                   "type": "boolean"
                 },
                 "change_alerts_enabled": {
+                  "type": "boolean"
+                },
+                "partial_alerts_enabled": {
                   "type": "boolean"
                 },
                 "domain_expiry_enabled": {
@@ -1766,10 +1781,13 @@
               },
               "change_alerts_enabled": {
                 "type": "boolean"
+              },
+              "partial_alerts_enabled": {
+                "type": "boolean"
               }
             },
             "type": "object",
-            "description": "The values to set, at least one of: interval_seconds (30 to 86400), timeout_seconds (1 to 120), regions (region codes from limits.allowed_regions in get_plan_usage), channel_ids (channel uuids from list_channels; replaces each binding, [] clears it, an unknown channel is a 404, a muted one too unless every listed monitor is bound to it already), confirmation_threshold (1 to 10) and change_alerts_enabled (true or false: the opt-in to change alerts, default false). Omit a field to keep it; never send null."
+            "description": "The values to set, at least one of: interval_seconds (30 to 86400), timeout_seconds (1 to 120), regions (region codes from limits.allowed_regions in get_plan_usage), channel_ids (channel uuids from list_channels; replaces each binding, [] clears it, an unknown channel is a 404, a muted one too unless every listed monitor is bound to it already), confirmation_threshold (1 to 10), change_alerts_enabled (true or false: the opt-in to change alerts, default false) and partial_alerts_enabled (true or false: false stops alerts about partial outages, default true). Omit a field to keep it; never send null."
           }
         },
         "required": [
@@ -1991,6 +2009,10 @@
           "change_alerts_enabled": {
             "type": "boolean",
             "description": "Turns on change alerts for this monitor, default false. On a DNS monitor, a confirmed NOTICE change of its DNS answers, outside maintenance and not reverted, goes to the monitor's alert channels. Certificate changes send no change alert; they show in the feed and the weekly digest, and a new certificate that stops covering a monitored host sends SSL_COVERAGE_LOST whatever this is set to."
+          },
+          "partial_alerts_enabled": {
+            "type": "boolean",
+            "description": "partial_alerts_enabled: false stops alerts about partial outages (unreachable from some regions only, alerted after 5 minutes); the incident is still recorded, and a full outage still alerts. Default true."
           },
           "domain_expiry_enabled": {
             "type": "boolean",
@@ -2259,6 +2281,9 @@
           "change_alerts_enabled": {
             "type": "boolean"
           },
+          "partial_alerts_enabled": {
+            "type": "boolean"
+          },
           "domain_expiry_enabled": {
             "type": "boolean"
           },
@@ -2486,6 +2511,7 @@
           "confirmation_threshold",
           "ssl_expires_at",
           "is_active",
+          "partial_alerts_enabled",
           "active_maintenance",
           "created_at",
           "updated_at",
@@ -2764,6 +2790,9 @@
           "change_alerts_enabled": {
             "type": "boolean"
           },
+          "partial_alerts_enabled": {
+            "type": "boolean"
+          },
           "domain_expiry_enabled": {
             "type": "boolean"
           },
@@ -2991,6 +3020,7 @@
           "confirmation_threshold",
           "ssl_expires_at",
           "is_active",
+          "partial_alerts_enabled",
           "active_maintenance",
           "created_at",
           "updated_at",
@@ -3269,6 +3299,9 @@
           "change_alerts_enabled": {
             "type": "boolean"
           },
+          "partial_alerts_enabled": {
+            "type": "boolean"
+          },
           "domain_expiry_enabled": {
             "type": "boolean"
           },
@@ -3496,6 +3529,7 @@
           "confirmation_threshold",
           "ssl_expires_at",
           "is_active",
+          "partial_alerts_enabled",
           "active_maintenance",
           "created_at",
           "updated_at",
@@ -3821,6 +3855,9 @@
           "change_alerts_enabled": {
             "type": "boolean"
           },
+          "partial_alerts_enabled": {
+            "type": "boolean"
+          },
           "domain_expiry_enabled": {
             "type": "boolean"
           },
@@ -4048,6 +4085,7 @@
           "confirmation_threshold",
           "ssl_expires_at",
           "is_active",
+          "partial_alerts_enabled",
           "active_maintenance",
           "created_at",
           "updated_at",
