@@ -986,6 +986,49 @@ describe("fields added in the 2.4.0 contract", () => {
   });
 });
 
+describe("texts and fields added in the 2.5.0 contract", () => {
+  it("says the domain expiry warning is on by default for a new monitor", () => {
+    const onByDefault = "On by default for an HTTP monitor on a registrable domain";
+    const create = findTool(vendored, "create_monitor")!
+      .input_schema as unknown as ObjectSchema;
+    const field = create.properties.domain_expiry_enabled as { description: string };
+    expect(field.description).toContain(onByDefault);
+    expect(create.required ?? []).not.toContain("domain_expiry_enabled");
+    expect(
+      JSON.stringify(findTool(vendored, "bulk_create_monitors")!.input_schema),
+    ).toContain(onByDefault);
+  });
+
+  it("explains the domain registration finding and every reason it can have", () => {
+    const { description } = findTool(vendored, "get_incident_diagnosis")!;
+    expect(description).toContain("DOMAIN_REGISTRATION");
+    for (const reason of [
+      "EXPIRED",
+      "EXPIRY_DATE_PASSED",
+      "LAPSED",
+      "ON_HOLD",
+      "NOT_FOUND",
+    ]) {
+      expect(description, reason).toContain(reason);
+    }
+  });
+
+  it("declares what the failed checks saw, nullable for an older answer", () => {
+    const schema = JSON.stringify(
+      findTool(vendored, "get_incident_diagnosis")!.output_schema,
+    );
+    for (const [name, type] of [
+      ["quorum_onset_at", "string"],
+      ["same_address", "boolean"],
+      ["got_http_response", "boolean"],
+    ]) {
+      expect(schema, name).toMatch(
+        new RegExp(`"${name}":\\{"anyOf":\\[\\{"type":"${type}"[^\\]]*"type":"null"`),
+      );
+    }
+  });
+});
+
 describe("operation default_query, default_query_unless and local_flags", () => {
   function withOperation(extra: Record<string, unknown>): Record<string, unknown> {
     const document = validDocument();
