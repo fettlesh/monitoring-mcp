@@ -956,6 +956,36 @@ describe("fields added in the 2.3.0 contract", () => {
   });
 });
 
+describe("fields added in the 2.4.0 contract", () => {
+  it("returns channel_ids on every row of the bulk monitor outputs", () => {
+    for (const name of [
+      "bulk_create_monitors",
+      "bulk_update_monitors",
+      "bulk_pause_monitors",
+      "bulk_resume_monitors",
+    ]) {
+      const schema = findTool(vendored, name)!.output_schema! as {
+        properties: {
+          monitors: {
+            items: {
+              properties: Record<string, { type: string; items?: { format: string } }>;
+            };
+          };
+        };
+      };
+      const field = schema.properties.monitors.items.properties["channel_ids"];
+      expect(field?.type, name).toBe("array");
+      expect(field?.items?.format, name).toBe("uuid");
+    }
+  });
+
+  it("tells the agent that list_monitors rows carry channel_ids", () => {
+    expect(findTool(vendored, "list_monitors")!.description).toContain(
+      "channel_ids (empty means every working channel is alerted",
+    );
+  });
+});
+
 describe("operation default_query, default_query_unless and local_flags", () => {
   function withOperation(extra: Record<string, unknown>): Record<string, unknown> {
     const document = validDocument();

@@ -5,7 +5,7 @@
     {
       "name": "list_monitors",
       "title": "List monitors",
-      "description": "Find monitors in the organization by name, target, type, status or tag. Each row is short: id, name, type, target, status, is_active, tags, interval_seconds, ssl_expires_at and last_checked_at. Use it first to get a monitor's id, or to answer what is broken now (status [\"DOWN\", \"DEGRADED\"]) or which certificates expire first (type [\"SSL\"], sort ssl_expiry). For one monitor's full settings use get_monitor; for heartbeats use list_heartbeats. Returns a page: items plus total, page, size and pages. An invalid value is a 422 naming the argument. Example: {\"status\": [\"DOWN\", \"DEGRADED\"], \"size\": 100}",
+      "description": "Find monitors in the organization by name, target, type, status or tag. Each row is short: id, name, type, target, status, is_active, tags, interval_seconds, ssl_expires_at, last_checked_at and channel_ids (empty means every working channel is alerted; list_channels names them). Use it first to get a monitor's id, or to answer what is broken now (status [\"DOWN\", \"DEGRADED\"]) or which certificates expire first (type [\"SSL\"], sort ssl_expiry). For one monitor's full settings use get_monitor; for heartbeats use list_heartbeats. Returns a page: items plus total, page, size and pages. An invalid value is a 422 naming the argument. Example: {\"status\": [\"DOWN\", \"DEGRADED\"], \"size\": 100}",
       "scope": "read",
       "input_schema": {
         "type": "object",
@@ -1468,6 +1468,14 @@
                       "type": "null"
                     }
                   ]
+                },
+                "channel_ids": {
+                  "description": "Bound notification channels. Empty means every working channel of the organization is alerted.",
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "type": "array"
                 }
               },
               "required": [
@@ -1479,7 +1487,8 @@
                 "is_active",
                 "interval_seconds",
                 "ssl_expires_at",
-                "last_checked_at"
+                "last_checked_at",
+                "channel_ids"
               ],
               "type": "object"
             },
@@ -1584,6 +1593,14 @@
                       "type": "null"
                     }
                   ]
+                },
+                "channel_ids": {
+                  "description": "Bound notification channels. Empty means every working channel of the organization is alerted.",
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "type": "array"
                 }
               },
               "required": [
@@ -1595,7 +1612,8 @@
                 "is_active",
                 "interval_seconds",
                 "ssl_expires_at",
-                "last_checked_at"
+                "last_checked_at",
+                "channel_ids"
               ],
               "type": "object"
             },
@@ -1700,6 +1718,14 @@
                       "type": "null"
                     }
                   ]
+                },
+                "channel_ids": {
+                  "description": "Bound notification channels. Empty means every working channel of the organization is alerted.",
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "type": "array"
                 }
               },
               "required": [
@@ -1711,7 +1737,8 @@
                 "is_active",
                 "interval_seconds",
                 "ssl_expires_at",
-                "last_checked_at"
+                "last_checked_at",
+                "channel_ids"
               ],
               "type": "object"
             },
@@ -1727,7 +1754,7 @@
     {
       "name": "bulk_update_monitors",
       "title": "Change settings of many monitors",
-      "description": "Set the same interval, timeout, regions, channels or threshold on up to 100 monitors in one call, all or nothing. For example, move twenty PING monitors to other regions. Not for config or name (use update_monitor, one monitor at a time) or tags (use bulk_update_monitor_tags). change_alerts_enabled turns on change alerts for the monitor (default false): on a DNS monitor, a confirmed NOTICE change of its DNS answers, outside maintenance and not reverted, goes to the monitor's alert channels. Certificate changes send no change alert; they show in the feed and the weekly digest, and a new certificate that stops covering a monitored host sends SSL_COVERAGE_LOST whatever this is set to. Requires a key with the write scope. The plan's rules apply to the result: an interval below the plan minimum, too many fast monitors, too many regions or an unknown region is a 403. A value one monitor cannot take (several regions on an SSL, DNS or port-list TCP monitor, or an interval under 300 on a port-list one) is a 422 that starts with monitors[<i>] (\"<name>\"). Returns monitors: list_monitors rows, which show the interval but not the other settings; read those with get_monitor. Example: {\"monitor_ids\": [\"<id from list_monitors>\", \"<id from list_monitors>\"], \"changes\": {\"regions\": [\"eu-central\", \"us-east\"], \"interval_seconds\": 300}}",
+      "description": "Set the same interval, timeout, regions, channels or threshold on up to 100 monitors in one call, all or nothing. For example, move twenty PING monitors to other regions. Not for config or name (use update_monitor, one monitor at a time) or tags (use bulk_update_monitor_tags). change_alerts_enabled turns on change alerts for the monitor (default false): on a DNS monitor, a confirmed NOTICE change of its DNS answers, outside maintenance and not reverted, goes to the monitor's alert channels. Certificate changes send no change alert; they show in the feed and the weekly digest, and a new certificate that stops covering a monitored host sends SSL_COVERAGE_LOST whatever this is set to. Requires a key with the write scope. The plan's rules apply to the result: an interval below the plan minimum, too many fast monitors, too many regions or an unknown region is a 403. A value one monitor cannot take (several regions on an SSL, DNS or port-list TCP monitor, or an interval under 300 on a port-list one) is a 422 that starts with monitors[<i>] (\"<name>\"). Returns monitors: list_monitors rows, which show the interval and channels but not the other settings; read those with get_monitor. Example: {\"monitor_ids\": [\"<id from list_monitors>\", \"<id from list_monitors>\"], \"changes\": {\"regions\": [\"eu-central\", \"us-east\"], \"interval_seconds\": 300}}",
       "scope": "write",
       "input_schema": {
         "type": "object",
@@ -1864,6 +1891,14 @@
                       "type": "null"
                     }
                   ]
+                },
+                "channel_ids": {
+                  "description": "Bound notification channels. Empty means every working channel of the organization is alerted.",
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "type": "array"
                 }
               },
               "required": [
@@ -1875,7 +1910,8 @@
                 "is_active",
                 "interval_seconds",
                 "ssl_expires_at",
-                "last_checked_at"
+                "last_checked_at",
+                "channel_ids"
               ],
               "type": "object"
             },

@@ -132,7 +132,7 @@ Every tool whose result is a JSON object declares an `outputSchema` and returns 
 
 | Tool                       | Scope | What it does                                                                                  |
 | -------------------------- | ----- | --------------------------------------------------------------------------------------------- |
-| `list_monitors`            | read  | List monitors compactly; filter by type, status, tags; sort by status, SSL expiry, latency.   |
+| `list_monitors`            | read  | List monitors with their alert channels; filter by type, status, tags; sort by SSL expiry.    |
 | `get_monitor`              | read  | Read one monitor's config and status by id: certificate, domain expiry, error page found.     |
 | `check_target`             | write | Probe a target once from one region before creating a monitor for it.                         |
 | `create_monitor`           | write | Create a monitor that checks a URL, host or port on a schedule; opt in to domain expiry.      |
