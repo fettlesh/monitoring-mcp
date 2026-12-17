@@ -135,7 +135,7 @@ Every tool whose result is a JSON object declares an `outputSchema` and returns 
 | `list_monitors`            | read  | List monitors with their alert channels; filter by type, status, tags; sort by SSL expiry.    |
 | `get_monitor`              | read  | Read one monitor's config and status by id: certificate, domain expiry, error page found.     |
 | `check_target`             | write | Probe a target once from one region before creating a monitor for it.                         |
-| `create_monitor`           | write | Create a monitor that checks a URL, host or port on a schedule; opt in to domain expiry.      |
+| `create_monitor`           | write | Create a monitor that checks a URL, host or port on a schedule; domain expiry on by default.  |
 | `bulk_create_monitors`     | write | Create up to 100 monitors in one call — all of them or none.                                  |
 | `update_monitor`           | write | Change an existing monitor's settings.                                                        |
 | `bulk_update_monitors`     | write | Set the same interval, regions, channels or thresholds on up to 100 monitors, all or nothing. |
