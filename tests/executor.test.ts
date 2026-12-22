@@ -899,3 +899,37 @@ describe("operation shapes added with the 57-tool contract", () => {
     expect(url.searchParams.get("period_days")).toBe("30");
   });
 });
+
+describe("operation shapes added with the 61-tool contract", () => {
+  const ID = "0198f2b0-0000-7000-8000-0000000000bb";
+
+  async function sent(name: string, args: Record<string, unknown>) {
+    const stub = stubFetch({ status: 200, body: {} });
+    await executorWith(stub).execute(tool(name), args);
+    return stub.calls[0]!;
+  }
+
+  it("posts resolve_incident without a body", async () => {
+    const call = await sent("resolve_incident", { incident_id: ID });
+    expect(call.method).toBe("POST");
+    expect(new URL(call.url).pathname).toBe(`/v1/incidents/${ID}/resolve`);
+    expect(call.body).toBeUndefined();
+  });
+
+  it("sends auto_close_seconds 0 of create_signal as it is", async () => {
+    const call = await sent("create_signal", {
+      name: "Billing service",
+      auto_close_seconds: 0,
+    });
+    expect(new URL(call.url).pathname).toBe("/v1/signals");
+    expect(JSON.parse(call.body as string)).toEqual({
+      name: "Billing service",
+      auto_close_seconds: 0,
+    });
+  });
+
+  it("filters list_incidents by Signal", async () => {
+    const call = await sent("list_incidents", { signal_id: ID });
+    expect(new URL(call.url).searchParams.get("signal_id")).toBe(ID);
+  });
+});

@@ -2,7 +2,7 @@
   "name": "fettle-mcp",
   "version": "2.5.1",
   "mcpName": "sh.fettle/mcp",
-  "description": "Fettle uptime monitoring (https://fettle.sh) for any MCP client — manage monitors, incidents, heartbeats, maintenance windows, status page incidents and deploy checks from Claude, Cursor or Codex.",
+  "description": "Fettle uptime monitoring (https://fettle.sh) for any MCP client — manage monitors, incidents, heartbeats, Signals, maintenance windows, status page incidents and deploy checks from Claude, Cursor or Codex.",
   "keywords": [
     "mcp",
     "mcp-server",

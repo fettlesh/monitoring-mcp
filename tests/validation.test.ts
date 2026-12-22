@@ -261,3 +261,16 @@ describe("domain_expiry_enabled", () => {
     ).toBeNull();
   });
 });
+
+describe("create_signal auto_close_seconds", () => {
+  const create = (auto_close_seconds: unknown) =>
+    check("create_signal", { name: "Billing service", auto_close_seconds });
+
+  it("takes 0 for never", () => {
+    expect(create(0)).toBeNull();
+  });
+
+  it("refuses null, naming the argument", () => {
+    expect(create(null)).toContain("'auto_close_seconds': must be integer");
+  });
+});
