@@ -183,7 +183,7 @@ Every tool whose result is a JSON object declares an `outputSchema` and returns 
 | `get_heartbeat`        | read  | Read one heartbeat, its ping URL (masked for a read-only key) and when it is due.                             |
 | `get_heartbeat_uptime` | read  | A heartbeat's uptime over the last N days or a date range, in total and per UTC day; paused time is left out. |
 | `create_heartbeat`     | write | Create a heartbeat monitor and get the URL a scheduled job should ping.                                       |
-| `update_heartbeat`     | write | Change a heartbeat's name, period, grace, channels or tags.                                                   |
+| `update_heartbeat`     | write | Change a heartbeat's name, description, period, grace, channels or tags.                                      |
 | `pause_heartbeat`      | write | Pause a heartbeat: it is not reported late and its pings are ignored.                                         |
 | `resume_heartbeat`     | write | Resume a paused heartbeat.                                                                                    |
 | `delete_heartbeat`     | write | Delete a heartbeat for good; its ping URL stops working.                                                      |
@@ -257,7 +257,7 @@ humans and for clients that do not surface server instructions.
 <!-- prettier-ignore-start -->
 <!-- agent-guide:start -->
 ```text
-Fettle is an uptime monitoring service. The tools see only the caller's organization. Channels and status pages are created and configured only in the dashboard (https://dashboard.fettle.sh); members, API keys and billing live only there. Read a tool's description before its first call.
+Fettle is an uptime monitoring service. The tools see only the caller's organization. Channels, status pages, members, API keys and billing are set up only in the dashboard (https://dashboard.fettle.sh). Read a tool's description before its first call.
 
 FINDING THINGS
 Broken now: list_monitors status ["DOWN", "DEGRADED"]. Certificates expiring first: type ["SSL"], sort "ssl_expiry". What changed on targets (DNS answers, certificates) since a deploy: list_changes with since.
@@ -274,10 +274,13 @@ CREATING MONITORS
 - Exposed ports on a server: follow get_exposed_ports_preset.
 
 MANY MONITORS AT ONCE
-Create many with bulk_create_monitors. Find ids with list_monitors, then bulk_pause_monitors, bulk_resume_monitors or bulk_update_monitors, all or nothing. There is no bulk delete.
+Create many with bulk_create_monitors. Find ids with list_monitors, then bulk_pause_monitors, bulk_resume_monitors or bulk_update_monitors, all or nothing.
 
 TAGS
 Call list_tags first and reuse names, such as env:prod.
+
+DESCRIPTIONS
+Write one on every create, from the code or the user: what it does, where it runs, what to do when it fails. Never guess.
 
 HEARTBEATS
 A job calls ping_url when it succeeds. Job every N seconds, alert after T seconds of silence: period_seconds = N, grace_seconds = T - N.
@@ -297,11 +300,10 @@ list_monitors status ["DOWN"] -> list_incidents (monitor_id, status "open") -> g
 ERRORS (in a failed call's text)
 - "Authentication failed": the credential is missing, revoked or expired, the address is not allowed, or its user lost access. Do not retry; tell the user.
 - "This tool requires an API key with write scope" or "needs write access": read-only; tell the user.
-- "Invalid argument(s)" or "Invalid request:": fix what it names, retry.
+- "Invalid argument(s)", "Invalid request:", "Request failed": fix what it names; never retry unchanged.
 - "Forbidden:": a plan limit, an unknown region, or the user's role; the reason says which.
-- "Rate limited": wait the seconds given. All API keys and app connections share the organization's per-minute budget. One busy integration can use it all.
+- "Rate limited": wait the seconds given. All API keys and app connections share the organization's per-minute budget.
 - "the API returned 5xx": reads: retry once later; writes: check first.
-- "Request failed with status N": read the reason; do not retry unchanged.
 
 ```
 <!-- agent-guide:end -->

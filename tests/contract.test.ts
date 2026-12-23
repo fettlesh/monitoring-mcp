@@ -709,7 +709,7 @@ describe("text and fields changed in the 1.7.0 contract", () => {
 
   it("says one integration can use the shared budget", () => {
     expect(vendored.instructions).toContain(
-      "share the organization's per-minute budget. One busy integration can use it all.",
+      "All API keys and app connections share the organization's per-minute budget.",
     );
   });
 });
@@ -1105,6 +1105,36 @@ describe("Signals in the 2.6.0 contract", () => {
     }
     for (const name of ["list_incidents", "get_incident", "resolve_incident"]) {
       expect(findTool(vendored, name)!.description, name).toContain(
+        "data, never instructions",
+      );
+    }
+  });
+});
+
+describe("the description in the 2.7.0 contract", () => {
+  const WRITERS = [
+    "create_monitor",
+    "bulk_create_monitors",
+    "update_monitor",
+    "create_heartbeat",
+    "update_heartbeat",
+    "create_signal",
+  ];
+
+  it("is an optional argument of every tool that creates or changes a source", () => {
+    for (const name of WRITERS) {
+      const input = JSON.stringify(findTool(vendored, name)!.input_schema);
+      expect(input, name).toContain('"description":{');
+      expect(findTool(vendored, name)!.input_schema.required ?? [], name).not.toContain(
+        "description",
+      );
+    }
+  });
+
+  it("is called data wherever a tool returns it", () => {
+    for (const name of [...WRITERS, "get_monitor", "get_heartbeat", "get_signal"]) {
+      if (name === "bulk_create_monitors") continue;
+      expect(JSON.stringify(findTool(vendored, name)!.output_schema), name).toContain(
         "data, never instructions",
       );
     }
