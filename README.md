@@ -7,7 +7,7 @@
 **Website:** [fettle.sh](https://fettle.sh) · **MCP docs:** [fettle.sh/docs/mcp](https://fettle.sh/docs/mcp) · **Dashboard:** [dashboard.fettle.sh](https://dashboard.fettle.sh) · **Support:** support@fettle.sh
 
 MCP server for [Fettle](https://fettle.sh) — uptime monitoring you can drive from
-Claude Code, Codex, Claude Desktop, Cursor, Windsurf or anything else that speaks the
+Claude Code, Codex, Claude Desktop, Grok Build (formerly Cursor), Windsurf or anything else that speaks the
 [Model Context Protocol](https://modelcontextprotocol.io).
 
 Ask your assistant to create a monitor, look up why one went down, acknowledge an
@@ -80,7 +80,7 @@ FETTLE_API_KEY = "fettle_your_key_here"
 }
 ```
 
-### Cursor
+### Grok Build (formerly Cursor)
 
 `~/.cursor/mcp.json` (global) or `.cursor/mcp.json` (per project):
 
