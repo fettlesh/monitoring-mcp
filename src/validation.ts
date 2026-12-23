@@ -1,12 +1,12 @@
 /**
  * Argument validation against the contract's own JSON Schemas.
  *
- * The schemas are generated from core's pydantic models, so validating here
+ * The schemas are the API's own, so validating here
  * catches exactly what the API would have rejected — one round trip earlier,
  * without spending a unit of the organization's rate budget, and with the
  * offending field named in the same wording a 422 would have used. This is a
  * pre-filter, never an authority: the API still validates everything, and a
- * schema that lets something through is core's problem to answer.
+ * schema that lets something through is the API's to answer.
  *
  * Ajv runs with `strict: false` on purpose. Strict mode rejects schemas over
  * details of *how* they are written — an unrecognised keyword, a format it

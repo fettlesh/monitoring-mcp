@@ -770,7 +770,7 @@ describe("default query and local flags (list_incidents)", () => {
     },
   );
 
-  it("names every conflicting parameter, in contract order, as core does", async () => {
+  it("names every conflicting parameter, in contract order", async () => {
     const stub = stubFetch({ status: 200, body: { items: [] } });
     await expect(
       executorWith(stub).execute(tool("list_incidents"), {
@@ -783,7 +783,7 @@ describe("default query and local flags (list_incidents)", () => {
     );
   });
 
-  it("an empty array of a suppressing parameter suppresses the default, as in core", async () => {
+  it("an empty array of a suppressing parameter suppresses the default", async () => {
     const base = tool("list_incidents");
     const synthetic: ToolEntry = {
       ...base,
@@ -808,7 +808,7 @@ describe("default query and local flags (list_incidents)", () => {
     [1.5, "float"],
     [[], "list"],
     [{}, "dict"],
-  ])("names a non-boolean flag %j as %s, like core", async (value, name) => {
+  ])("names a non-boolean flag %j as %s", async (value, name) => {
     const stub = stubFetch({ status: 200, body: { items: [] } });
     await expect(
       executorWith(stub).execute(tool("list_incidents"), { all_time: value }),

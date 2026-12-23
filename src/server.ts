@@ -3,7 +3,7 @@
  *
  * The server registers no tool by hand. `tools/list` is the contract rendered
  * into MCP's wire shape, and `tools/call` is "find the entry, validate against
- * its schema, execute it" — so a tool added in core and re-vendored here
+ * its schema, execute it" — so a tool added to the contract and re-vendored here
  * appears in the package without a line of source changing. That is the whole
  * point of generating the contract in the first place.
  */
@@ -97,11 +97,11 @@ export function toWireTools(contract: ToolContract): Tool[] {
 /**
  * Build the MCP server.
  *
- * The failure surface is split deliberately, matching core's remote channel:
+ * The failure surface is split deliberately, matching the remote channel:
  * anything the model can fix by calling again with different arguments comes
  * back as an error *result* it can read and act on, while anything it cannot
  * — an unknown tool name, a 5xx, an unreachable API — is raised as a protocol
- * error. Dressing a broken backend up as "here is what to fix" would send the
+ * error. Dressing a broken API up as "here is what to fix" would send the
  * model into a retry loop against a problem no argument can solve.
  */
 export function createServer(
@@ -162,10 +162,10 @@ export function createServer(
 }
 
 /**
- * Drop the top-level null arguments that core's executor skips (query
+ * Drop the top-level null arguments that the remote channel skips (query
  * parameters and local flags) before schema validation, so a null means "not
  * passed" and the default applies. Path parameters and body fields are left
- * alone: core refuses a null path value and forwards a null body field.
+ * alone: the API refuses a null path value and forwards a null body field.
  */
 function dropSkippedNulls(
   tool: ToolEntry,

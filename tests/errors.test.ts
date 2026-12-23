@@ -46,7 +46,7 @@ describe("describeFailure", () => {
     expect(text).toBe("Not found: Monitor not found. Check the id and try again.");
   });
 
-  it("names the offending field of a pydantic 422 and drops the HTTP location prefix", () => {
+  it("names the offending field of a 422 and drops the HTTP location prefix", () => {
     const text = describeFailure(422, {
       detail: [
         { loc: ["body", "interval_seconds"], msg: "Input should be greater than 29" },

@@ -1,17 +1,16 @@
 /**
  * Execute a tool call as a real HTTP request against the public API.
  *
- * The central decision of S2, held identically in both channels: an MCP tool
+ * Held identically in both channels: an MCP tool
  * call is a transport adapter, not a second implementation of the API. This
  * module maps a `ToolEntry` plus the model's arguments onto an ordinary
  * `/v1/...` request carrying the user's key as a Bearer token. Authentication,
  * the `x-fettle-public-api` scope marker, the per-organization rate bucket,
- * pydantic validation and pagination all execute in core, unchanged, because
+ * validation and pagination all happen in the API, unchanged, because
  * it is a real request hitting the real route.
  *
- * Where core's executor dispatches in-process through `httpx.ASGITransport`,
- * this one goes over the network with `fetch` — but the argument-routing rules
- * and the success/failure boundary are deliberately the same, so a tool
+ * The argument-routing rules and the success/failure boundary are deliberately
+ * the same as in the remote channel, so a tool
  * behaves identically whichever channel a user picked.
  */
 
@@ -41,7 +40,7 @@ export class ToolArgumentError extends Error {}
 /**
  * A failure the model cannot fix by retrying with different arguments — the
  * API answered 5xx, the request never got there, or the answer did not arrive
- * whole. Surfaces as a JSON-RPC error, the same choice core makes for a 5xx. A
+ * whole. Surfaces as a JSON-RPC error, the same choice the remote channel makes for a 5xx. A
  * write that may have been applied carries `CHECK_CHANGE_FIRST`.
  */
 export class ToolProtocolError extends Error {}
@@ -54,7 +53,7 @@ const SERVER_ERROR_THRESHOLD = 500;
 
 /**
  * Added to a write whose outcome is unknown: it may have committed before the
- * failure. Core's remote channel uses the same sentence.
+ * failure. The remote channel uses the same sentence.
  */
 const CHECK_CHANGE_FIRST =
   "Check whether the change went through before you try again.";
@@ -109,15 +108,15 @@ function substitutePathParams(tool: ToolEntry, args: Record<string, unknown>): s
     // A raw '/' or '?' would add a path segment or open a query string of its
     // own. Percent-encoding is applied below anyway, but a value containing
     // either is refused outright rather than quietly retargeted at a
-    // different route — the same rule core's executor enforces.
+    // different route — the same rule the remote channel enforces.
     if (value.includes("/") || value.includes("?")) {
       throw new ToolArgumentError(
         `Tool '${tool.name}' argument '${name}' may not contain '/' or '?'.`,
       );
     }
     // The URL parser resolves '.' and '..' segments, so '..' would turn
-    // /v1/status-pages/{id}/incidents into /v1/incidents, another route. Core
-    // refuses the same values.
+    // /v1/status-pages/{id}/incidents into /v1/incidents, another route. The
+    // remote channel refuses the same values.
     if (value === "." || value === ".." || value.toLowerCase().includes("%2e")) {
       throw new ToolArgumentError(
         `Tool '${tool.name}' argument '${name}' may not be '.' or '..' ` +
@@ -129,8 +128,8 @@ function substitutePathParams(tool: ToolEntry, args: Record<string, unknown>): s
   return path;
 }
 
-/** The Python type name core's executor prints for a JSON value. */
-function pythonTypeName(value: unknown): string {
+/** The type name both channels print for a JSON value. */
+function jsonTypeName(value: unknown): string {
   if (typeof value === "string") {
     return "str";
   }
@@ -149,10 +148,10 @@ function pythonTypeName(value: unknown): string {
 function buildQuery(tool: ToolEntry, args: Record<string, unknown>): URLSearchParams {
   const params = new URLSearchParams();
   // Names of query parameters that received a non-null value, an empty array
-  // included: core counts `[]` as passed even though it adds no pair.
+  // included: `[]` counts as passed even though it adds no pair.
   const filled = new Set<string>();
   // Local flags (`all_time`) steer the request but are never sent: read and
-  // drop them first, exactly as core's executor does.
+  // drop them first, exactly as the remote channel does.
   const flags = new Map<string, boolean>();
   for (const name of tool.operation.local_flags) {
     if (!(name in args)) {
@@ -166,7 +165,7 @@ function buildQuery(tool: ToolEntry, args: Record<string, unknown>): URLSearchPa
     if (typeof flag !== "boolean") {
       throw new ToolArgumentError(
         `Tool '${tool.name}' argument '${name}' must be true or false; ` +
-          `got ${pythonTypeName(flag)}.`,
+          `got ${jsonTypeName(flag)}.`,
       );
     }
     flags.set(name, flag);
@@ -182,7 +181,7 @@ function buildQuery(tool: ToolEntry, args: Record<string, unknown>): URLSearchPa
     }
     filled.add(name);
     // Arrays become repeated parameters (`regions=eu&regions=us`), which is
-    // how FastAPI reads a list query parameter — a single comma-joined value
+    // how the API reads a list query parameter — a single comma-joined value
     // would arrive as one malformed member.
     if (Array.isArray(value)) {
       for (const item of value) {
@@ -216,7 +215,7 @@ function buildQuery(tool: ToolEntry, args: Record<string, unknown>): URLSearchPa
   }
   // Pinned parameters go last and with `set`, so they replace anything of the
   // same name: the contract pins them precisely so the model cannot choose a
-  // different value (core gives agents the compact monitor list this way).
+  // different value (agents get the compact monitor list this way).
   for (const [name, value] of Object.entries(tool.operation.fixed_query)) {
     params.set(name, value);
   }

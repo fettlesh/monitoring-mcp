@@ -274,7 +274,7 @@ describe("instructions", () => {
     expect(parseContract(document).instructions).toBe("Guide\n\n- step one");
   });
 
-  it('treats an empty string as absent — core writes "" when it has no guide', () => {
+  it('treats an empty string as absent — the contract has "" when there is no guide', () => {
     const document = { ...validDocument(), instructions: "" };
     expect(parseContract(document).instructions).toBeUndefined();
   });

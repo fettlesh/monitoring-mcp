@@ -1,9 +1,8 @@
 /**
  * Turn a failed API response into a sentence that says what to fix.
  *
- * The counterpart of core's `src/mcp/executor.py::describe_failure`, and
- * deliberately a port by meaning rather than a shared implementation — the two
- * channels differ in exactly one respect that matters to the reader. On the
+ * The remote channel says the same in the same cases. The two channels
+ * differ in exactly one respect that matters to the reader. On the
  * remote channel the credential arrives as an HTTP header the client set; here
  * it comes from the `FETTLE_API_KEY` environment variable in the user's MCP
  * client config, so that is the thing the model must tell its user to change.
@@ -13,7 +12,7 @@
  * model that reads "retry after 43 seconds" waits.
  */
 
-/** The API's two error body shapes, as core's exception handlers emit them. */
+/** The API's two error body shapes, as it sends them. */
 interface ErrorBody {
   detail?: unknown;
   message?: unknown;
@@ -21,8 +20,7 @@ interface ErrorBody {
 }
 
 /**
- * The exact sentence core raises for an insufficient-scope 403
- * (`PermissionDeniedException("API key scope is not sufficient")`). Matched
+ * The exact sentence the API answers for an insufficient-scope 403. Matched
  * verbatim rather than on the bare word "scope" so an unrelated 403 — a plan
  * gate, say — whose message merely mentions scope in passing is never
  * misdiagnosed as a key-scope problem.
@@ -45,9 +43,8 @@ function extractMessage(body: ErrorBody | null): string {
 /**
  * Drop trailing dots and whitespace so a caller can append its own full stop.
  *
- * Mirrors core's `_trim_sentence_end` (`message.rstrip(". \t\r\n")`): server
- * messages often end in a full stop already, and appending ours would give
- * "..". The character set is kept identical to core's so both channels render
+ * API messages often end in a full stop already, and appending ours would give
+ * "..". The character set is kept identical to the remote channel's so both channels render
  * the same message the same way.
  */
 function trimSentenceEnd(message: string): string {
@@ -55,9 +52,9 @@ function trimSentenceEnd(message: string): string {
 }
 
 /**
- * Turn a FastAPI/pydantic `detail` list into a sentence naming each field.
+ * Turn a 422 `detail` list into a sentence naming each field.
  *
- * The `body`/`query`/`path` prefix pydantic puts at the head of every `loc` is
+ * The `body`/`query`/`path` prefix at the head of every `loc` is
  * dropped: it names the HTTP location, which is an implementation detail of a
  * transport the model never sees. What is left is the argument name the model
  * actually passed.
@@ -88,7 +85,7 @@ function describeValidationErrors(detail: unknown[]): string {
 /**
  * Read the retry delay a 429 carries.
  *
- * Core answers rate limits with `retry_after` in the JSON body; the
+ * The API answers rate limits with `retry_after` in the JSON body; the
  * `Retry-After` header carries the same number and is read as a fallback,
  * because unlike the remote channel this package also faces whatever sits in
  * front of the API — a proxy that rate-limits before the application does
@@ -145,7 +142,7 @@ export function describeFailure(
 
   if (statusCode === 404) {
     return (
-      // Same text as core's remote channel. Naming list tools here went stale as
+      // Same text as the remote channel. Naming list tools here went stale as
       // soon as new id sources shipped; each tool's description says where its
       // ids come from.
       `Not found: ${trimSentenceEnd(message) || "the requested resource does not exist"}. ` +

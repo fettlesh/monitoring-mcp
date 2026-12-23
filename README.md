@@ -230,8 +230,7 @@ Every tool whose result is a JSON object declares an `outputSchema` and returns 
 | `list_channels`  | read  | Page through or search notification channels, email addresses included (id, type, label, state), to bind to monitors and heartbeats. |
 | `list_regions`   | read  | List the check regions and the codes the regions argument takes.                                                                     |
 
-The list is not written by hand. It is generated in the Fettle backend from one
-registry and served at
+The list is not written by hand. It is generated with the API and served at
 [`/public-api/mcp-tools.json`](https://api.fettle.sh/public-api/mcp-tools.json);
 this package vendors that file and builds its tools from it at startup, so the
 two MCP channels can never offer different tools. The published package also
@@ -417,8 +416,7 @@ pnpm run build
 pnpm run contract:check        # vendored contract vs. production
 ```
 
-Adding a tool is a change in the **backend's** registry, not here: regenerate
-the contract there, then re-vendor it with
+Tools are added in the Fettle API, not here: re-vendor the contract with
 `pnpm run contract:check -- --write` and commit the result. No source file in
 this package describes a tool.
 

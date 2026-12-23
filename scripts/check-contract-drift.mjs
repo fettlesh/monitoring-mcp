@@ -4,7 +4,7 @@
  *
  * The two MCP channels share one description of the tools, but only the remote
  * one reads it live — this package ships a copy, so a tool added or reworded
- * in core is invisible here until someone re-vendors the file. That gap is
+ * in the API is invisible here until someone re-vendors the file. That gap is
  * unavoidable (a published npm version is frozen by definition); what is
  * avoidable is *not knowing about it*. This check turns the gap into a failing
  * CI step at release time.
@@ -43,7 +43,7 @@ try {
 const remote = JSON.parse(remoteText);
 const local = JSON.parse(readFileSync(LOCAL_PATH, "utf8"));
 
-// Compared as canonical JSON rather than byte-for-byte: core serves the
+// Compared as canonical JSON rather than byte-for-byte: the API serves the
 // contract through its own JSON encoder, so whitespace and key order are
 // artefacts of the transport, not differences in the contract.
 const sortKeys = (value) => {
@@ -101,7 +101,5 @@ if (write) {
     "  rewrote contracts/mcp_tools.json from production — review the diff, then run the tests\n",
   );
 }
-stderr.write(
-  "  fix: pnpm run contract:check -- --write, or copy the file from the core repo\n",
-);
+stderr.write("  fix: pnpm run contract:check -- --write\n");
 exit(1);

@@ -1,9 +1,8 @@
 /**
  * The tool contract: the one description both Fettle MCP channels interpret.
  *
- * The file this module loads is *generated* in the core backend
- * (`scripts/generate_mcp_contract.py` from `src/mcp/registry.py`) and vendored
- * here verbatim. Nothing in this package describes a tool by hand: adding a
+ * The file this module loads is generated with the API and vendored here
+ * verbatim. Nothing in this package describes a tool by hand: adding a
  * tool means re-vendoring the contract, not editing source. `pnpm
  * contract:check` compares the vendored copy against what production serves at
  * `GET /public-api/mcp-tools.json`, so drift is a failing check rather than a
@@ -21,7 +20,7 @@ export interface ToolOperation {
   /**
    * Query parameters the contract pins for this tool. They are not in the
    * input schema, so the model never sees or sets them; the executor writes
-   * them last so they always win. Core uses this to give agents the compact
+   * them last so they always win. This gives agents the compact
    * monitor list (`view=compact`) without a second route.
    */
   fixed_query: Record<string, string>;
@@ -29,7 +28,7 @@ export interface ToolOperation {
    * Query parameters sent with this value unless the caller passed any name
    * listed in `default_query_unless` (a query parameter with a value, or a
    * `local_flags` flag set to true). A flag passed as false counts as not
-   * passed. Core uses this to give `list_incidents` a 30-day default.
+   * passed. This gives `list_incidents` a 30-day default.
    */
   default_query: Record<string, string>;
   default_query_unless: string[];
@@ -43,8 +42,8 @@ export interface ToolOperation {
 }
 
 /**
- * The MCP behaviour hints of one tool, as core writes them (snake_case).
- * Core always sets all four: MCP reads a missing `destructiveHint` as true.
+ * The MCP behaviour hints of one tool (snake_case).
+ * The contract always sets all four: MCP reads a missing `destructiveHint` as true.
  */
 export interface ToolAnnotations {
   read_only_hint: boolean;
@@ -77,8 +76,7 @@ export interface ToolContract {
   version: number;
   tools: ToolEntry[];
   /**
-   * The agent guide core authors (`SERVER_INSTRUCTIONS`). Sent verbatim as
-   * the `initialize` result's `instructions`. Absent in contracts generated
+   * The agent guide. Sent verbatim as the `initialize` result's `instructions`. Absent in contracts generated
    * before 0.3.0.
    */
   instructions?: string;
@@ -87,7 +85,7 @@ export interface ToolContract {
 /**
  * The contract format version this code understands.
  *
- * Kept in lockstep with core's `SUPPORTED_CONTRACT_VERSION`. A guard, not a
+ * A guard, not a
  * migration path — a future format bump surfaces as one legible message
  * instead of an undefined field read at the first tool call.
  */
@@ -266,9 +264,9 @@ export function parseContract(raw: unknown): ToolContract {
     return tool;
   });
 
-  // Core's generator always writes the field and uses "" for "no guide", so
+  // The contract always carries the field and uses "" for "no guide", so
   // an empty string is the same as absent: refusing to start on it would
-  // brick every 0.3.x install the day core ships an empty guide.
+  // brick every 0.3.x install the day the contract ships an empty guide.
   if (document.instructions === undefined || document.instructions === "") {
     return { version: document.version, tools };
   }
