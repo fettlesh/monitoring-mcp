@@ -387,18 +387,18 @@ configuration. This package authenticates with an API key only.
 
 ## Rate limits and plans
 
-Tool calls spend the same per-organization request budget as the REST API — the
-plan's limit, not a separate one. Every API key and app connection of the
-organization shares it, so one busy integration can use it all. A rate-limited call comes back saying how many
-seconds to wait. Pausing also has a
-daily limit per organization: past it, the answer says when the limit resets.
-Some tools also have their own cap, counted per calling
-address for an API key and per user within the organization for an app connection:
-`check_now` 10 calls per minute, `bulk_update_monitor_tags` and
-`bulk_update_heartbeat_tags` 10 per minute between them,
-`create_status_page_incident` and `post_status_page_update` 10 per minute
-between them, `record_deploy` and `verify_deploy` 10 per minute each, and
-`check_target` its own limit. `get_plan_usage` shows the organization's request budget as
+Tool calls spend the same per-organization request budget as the REST API —
+the plan's limit, not a separate one. Every API key and app connection of the
+organization shares it, so one busy integration can use it all. A rate-limited
+call comes back saying how many seconds to wait. Pausing also has a daily
+limit per organization: past it, the answer says when the limit resets. Some
+tools also have their own cap, counted per calling address for an API key and
+per user within the organization for an app connection: `check_now` 10 calls
+per minute, `bulk_update_monitor_tags` and `bulk_update_heartbeat_tags` 10 per
+minute between them, `create_status_page_incident` and
+`post_status_page_update` 10 per minute between them, `record_deploy` and
+`verify_deploy` 10 per minute each, and `check_target` its own limit.
+`get_plan_usage` shows the organization's request budget as
 `limits.api_rate_limit_per_minute`. Plan limits are listed at
 https://fettle.sh/pricing.
 

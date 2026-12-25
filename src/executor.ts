@@ -39,9 +39,10 @@ export class ToolArgumentError extends Error {}
 
 /**
  * A failure the model cannot fix by retrying with different arguments — the
- * API answered 5xx (a `too_many_changes` 503 apart), the request never got there, or the answer did not arrive
- * whole. Surfaces as a JSON-RPC error, the same choice the remote channel makes for a 5xx. A
- * write that may have been applied carries `CHECK_CHANGE_FIRST`.
+ * API answered 5xx (a `too_many_changes` 503 apart), the request never got
+ * there, or the answer did not arrive whole. Surfaces as a JSON-RPC error, the
+ * same choice the remote channel makes for a 5xx. A write that may have been
+ * applied carries `CHECK_CHANGE_FIRST`.
  */
 export class ToolProtocolError extends Error {}
 
@@ -252,7 +253,10 @@ async function describeBusy(response: Response): Promise<string | null> {
       code?: unknown;
       message?: unknown;
     } | null;
-    return body?.code === "too_many_changes" && typeof body.message === "string"
+    // Without words to pass on, it is answered like any other 503.
+    return body?.code === "too_many_changes" &&
+      typeof body.message === "string" &&
+      body.message.trim() !== ""
       ? body.message
       : null;
   } catch {
@@ -271,8 +275,13 @@ function describeNotMailed(payload: unknown): string | null {
   if (typeof until !== "string") {
     return null;
   }
+  // The post is already published: throwing here would invite a second one.
+  const date = new Date(until);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
   // "Sat, 26 Dec 2026 00:00:00 GMT" → "Sat, Dec 26, 00:00".
-  const [weekday, day, month, , time] = new Date(until).toUTCString().split(" ");
+  const [weekday, day, month, , time] = date.toUTCString().split(" ");
   const resetsAt = `${weekday} ${month} ${Number(day)}, ${time!.slice(0, 5)}`;
   return (
     "The post is published, but the page's subscribers were not emailed: the " +

@@ -233,6 +233,12 @@ describe("a status page post that emailed nobody", () => {
     });
   });
 
+  it("still reports the post as done when the reset time is unreadable", async () => {
+    const result = await post("soon");
+    expect(result.isError).toBe(false);
+    expect(result.content).toHaveLength(1);
+  });
+
   it("adds nothing when the subscribers were emailed", async () => {
     expect((await post(null)).content).toHaveLength(1);
   });
@@ -329,6 +335,19 @@ describe("a write whose outcome is unknown", () => {
       `Tool 'pause_monitor' failed: the API returned 503. ${CHECK}`,
     );
   });
+
+  it.each(["", "  "])(
+    "is checked first when the refusal carries no words (%j)",
+    async (message) => {
+      const stub = stubFetch({
+        status: 503,
+        body: { message, code: "too_many_changes" },
+      });
+      expect(await messageOf(executorWith(stub), "pause_monitor", ARGS)).toBe(
+        `Tool 'pause_monitor' failed: the API returned 503. ${CHECK}`,
+      );
+    },
+  );
 
   it("is checked first when a 503 body does not arrive whole", async () => {
     const executor = failWith(brokenBody(503, new TypeError("terminated")));
