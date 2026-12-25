@@ -1,6 +1,6 @@
 {
   "name": "fettle-mcp",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "mcpName": "sh.fettle/mcp",
   "description": "Fettle uptime monitoring (https://fettle.sh) for any MCP client — manage monitors, incidents, heartbeats, Signals, maintenance windows, status page incidents and deploy checks from Claude, Codex or Grok Build (formerly Cursor).",
   "keywords": [
