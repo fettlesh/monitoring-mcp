@@ -78,6 +78,15 @@ describe("describeFailure", () => {
     expect(describeFailure(429, { retry_after: 5 })).toMatch(/^Rate limited:/);
   });
 
+  it("keeps the API's words for the daily pause limit, which no wait of seconds fixes", () => {
+    const message =
+      "Your organization can pause at most 1,000 monitors and heartbeats a day. " +
+      "Nothing was paused.";
+    expect(
+      describeFailure(429, { message, code: "pause_limit_reached", retry_after: 3600 }),
+    ).toBe(message);
+  });
+
   it("still says something useful when a 429 carries neither", () => {
     expect(describeFailure(429, null)).toContain("Slow down");
   });

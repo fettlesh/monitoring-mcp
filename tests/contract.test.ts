@@ -1140,3 +1140,35 @@ describe("the description in the 2.7.0 contract", () => {
     }
   });
 });
+
+describe("limits and held mails in the 2.8.0 contract", () => {
+  it("takes a check timeout of at most 30 seconds wherever one is set", () => {
+    const text = JSON.stringify(vendored);
+    for (const name of [
+      "create_monitor",
+      "bulk_create_monitors",
+      "update_monitor",
+      "bulk_update_monitors",
+    ]) {
+      const input = JSON.stringify(findTool(vendored, name)!.input_schema);
+      expect(input, name).toMatch(/"timeout_seconds":\{[^}]*"maximum":30\b/);
+    }
+    expect(text).not.toContain("1 to 120");
+  });
+
+  it("says that PENDING may be a held email", () => {
+    for (const name of ["list_incidents", "get_incident"]) {
+      expect(findTool(vendored, name)!.description, name).toContain(
+        "summary email that covers it",
+      );
+    }
+  });
+
+  it("returns when subscriber emails resume from both tools that post", () => {
+    for (const name of ["create_status_page_incident", "post_status_page_update"]) {
+      expect(JSON.stringify(findTool(vendored, name)!.output_schema), name).toContain(
+        '"subscribers_not_mailed_until"',
+      );
+    }
+  });
+});

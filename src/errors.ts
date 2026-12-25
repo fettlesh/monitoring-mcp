@@ -12,11 +12,12 @@
  * model that reads "retry after 43 seconds" waits.
  */
 
-/** The API's two error body shapes, as it sends them. */
+/** The API's error body shapes, as it sends them. */
 interface ErrorBody {
   detail?: unknown;
   message?: unknown;
   retry_after?: unknown;
+  code?: unknown;
 }
 
 /**
@@ -162,6 +163,11 @@ export function describeFailure(
   }
 
   if (statusCode === 429) {
+    // The daily pause limit resets in hours, not within a minute: the API's
+    // text says when, and what to do instead.
+    if (body?.code === "pause_limit_reached" && message !== "") {
+      return message;
+    }
     const retryAfter = retryAfterSeconds(body, headers);
     if (retryAfter !== null) {
       return (

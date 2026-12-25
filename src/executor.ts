@@ -39,7 +39,7 @@ export class ToolArgumentError extends Error {}
 
 /**
  * A failure the model cannot fix by retrying with different arguments — the
- * API answered 5xx, the request never got there, or the answer did not arrive
+ * API answered 5xx (a `too_many_changes` 503 apart), the request never got there, or the answer did not arrive
  * whole. Surfaces as a JSON-RPC error, the same choice the remote channel makes for a 5xx. A
  * write that may have been applied carries `CHECK_CHANGE_FIRST`.
  */
@@ -240,6 +240,47 @@ async function readBody(response: Response): Promise<unknown | undefined> {
   }
 }
 
+/**
+ * The API's own words for a 503 that refused a change because the organization
+ * sent too many at once. Nothing was changed, so the call is safe to repeat,
+ * unlike any other 5xx of a write. `null` for every other 503, a body that did
+ * not arrive whole included.
+ */
+async function describeBusy(response: Response): Promise<string | null> {
+  try {
+    const body = (await response.json()) as {
+      code?: unknown;
+      message?: unknown;
+    } | null;
+    return body?.code === "too_many_changes" && typeof body.message === "string"
+      ? body.message
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What to tell the user when a status page post was published but emailed to no
+ * subscriber; `null` otherwise. The same words as the remote channel's.
+ */
+function describeNotMailed(payload: unknown): string | null {
+  const until = (
+    payload as { subscribers_not_mailed_until?: unknown } | null | undefined
+  )?.subscribers_not_mailed_until;
+  if (typeof until !== "string") {
+    return null;
+  }
+  // "Sat, 26 Dec 2026 00:00:00 GMT" → "Sat, Dec 26, 00:00".
+  const [weekday, day, month, , time] = new Date(until).toUTCString().split(" ");
+  const resetsAt = `${weekday} ${month} ${Number(day)}, ${time!.slice(0, 5)}`;
+  return (
+    "The post is published, but the page's subscribers were not emailed: the " +
+    "organization reached its daily limit of subscriber emails, which resets " +
+    `on ${resetsAt} UTC.`
+  );
+}
+
 /** Dispatches `tools/call` invocations as requests against the public API. */
 export class ToolExecutor {
   private readonly options: ExecutorOptions;
@@ -280,13 +321,14 @@ export class ToolExecutor {
    *    be replayed to a host the contract did not name.
    * 5. Map the response — 2xx is a result, any other non-5xx is an actionable
    *    tool error, 5xx, timeouts and transport failures raise, and say to
-   *    check first when a write may have been applied.
+   *    check first when a write may have been applied. The one exception is
+   *    the 503 `too_many_changes`, a tool error: nothing was changed.
    *
    * Throws:
    *   ToolArgumentError: an argument is missing, wrongly typed, or matched no
    *   declared parameter on a tool with no request body.
-   *   ToolProtocolError: the API answered 5xx, or no complete answer
-   *   arrived.
+   *   ToolProtocolError: the API answered 5xx (other than that 503), or no
+   *   complete answer arrived.
    */
   async execute(tool: ToolEntry, args: Record<string, unknown>): Promise<ToolResult> {
     const remaining = { ...args };
@@ -335,6 +377,13 @@ export class ToolExecutor {
       );
     }
 
+    if (response.status === 503) {
+      const busy = await describeBusy(response);
+      if (busy !== null) {
+        return { content: [{ type: "text", text: busy }], isError: true };
+      }
+    }
+
     if (response.status >= SERVER_ERROR_THRESHOLD) {
       throw new ToolProtocolError(
         `Tool '${tool.name}' failed: the API returned ${response.status}.${checkFirst}`,
@@ -379,6 +428,10 @@ export class ToolExecutor {
         ? `${tool.name} succeeded (${response.status}); the response had no body.`
         : JSON.stringify(payload);
     const result: ToolResult = { content: [{ type: "text", text }], isError: false };
+    const notMailed = describeNotMailed(payload);
+    if (notMailed !== null) {
+      result.content.push({ type: "text", text: notMailed });
+    }
     // A tool that declares an output schema must answer with structured
     // content; the text block stays for clients that read only that.
     if (

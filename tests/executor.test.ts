@@ -208,6 +208,36 @@ describe("response mapping", () => {
   });
 });
 
+describe("a status page post that emailed nobody", () => {
+  const PAGE = "0198f2b0-0000-7000-8000-000000000001";
+  const post = (until: string | null) =>
+    executorWith(
+      stubFetch({ status: 201, body: { subscribers_not_mailed_until: until } }),
+    ).execute(tool("create_status_page_incident"), {
+      page_id: PAGE,
+      title: "Outage",
+      body: "Looking into it.",
+    });
+
+  it("says so in words, next to the answer itself", async () => {
+    const result = await post("2026-12-26T00:00:00Z");
+    expect(result.isError).toBe(false);
+    expect(result.content.map((block) => block.text)).toEqual([
+      '{"subscribers_not_mailed_until":"2026-12-26T00:00:00Z"}',
+      "The post is published, but the page's subscribers were not emailed: the " +
+        "organization reached its daily limit of subscriber emails, which resets " +
+        "on Sat, Dec 26, 00:00 UTC.",
+    ]);
+    expect(result.structuredContent).toEqual({
+      subscribers_not_mailed_until: "2026-12-26T00:00:00Z",
+    });
+  });
+
+  it("adds nothing when the subscribers were emailed", async () => {
+    expect((await post(null)).content).toHaveLength(1);
+  });
+});
+
 describe("transport failures", () => {
   it("names the URL and the setting when the request never lands", async () => {
     const executor = new ToolExecutor({
@@ -275,6 +305,37 @@ describe("a write whose outcome is unknown", () => {
       );
     },
   );
+
+  it("is not checked after a 503 that changed nothing, which is safe to repeat", async () => {
+    const message =
+      "Too many changes at the same time. Nothing was changed. Try again in a second.";
+    const stub = stubFetch({
+      status: 503,
+      body: { message, code: "too_many_changes" },
+    });
+    const result = await executorWith(stub).execute(tool("pause_monitor"), ARGS);
+    expect(result).toEqual({
+      content: [{ type: "text", text: message }],
+      isError: true,
+    });
+  });
+
+  it("is checked first after any other 503 with a body", async () => {
+    const stub = stubFetch({
+      status: 503,
+      body: { message: "Busy.", code: "signal_busy" },
+    });
+    expect(await messageOf(executorWith(stub), "pause_monitor", ARGS)).toBe(
+      `Tool 'pause_monitor' failed: the API returned 503. ${CHECK}`,
+    );
+  });
+
+  it("is checked first when a 503 body does not arrive whole", async () => {
+    const executor = failWith(brokenBody(503, new TypeError("terminated")));
+    expect(await messageOf(executor, "pause_monitor", ARGS)).toBe(
+      `Tool 'pause_monitor' failed: the API returned 503. ${CHECK}`,
+    );
+  });
 
   it("is checked first after a timeout, not simply retried", async () => {
     const executor = failWith(throwingFetch(timeout));
