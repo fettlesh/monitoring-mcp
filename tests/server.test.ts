@@ -46,6 +46,7 @@ describe("tools/list", () => {
 
     const deleteMonitor = tools.find((entry) => entry.name === "delete_monitor")!;
     expect(deleteMonitor.annotations).toEqual({
+      title: "Delete a monitor",
       readOnlyHint: false,
       destructiveHint: true,
       idempotentHint: true,
@@ -110,7 +111,7 @@ describe("tools/call", () => {
     const { client } = await connectedClient({ status: 503, text: "unavailable" });
     await expect(
       client.callTool({ name: "list_monitors", arguments: {} }),
-    ).rejects.toThrow(/the API returned 503\.$/);
+    ).rejects.toThrow(/the API returned 503\. This is a problem on Fettle's side\./);
     await expect(
       client.callTool({
         name: "pause_monitor",

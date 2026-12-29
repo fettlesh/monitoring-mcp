@@ -124,7 +124,7 @@ FETTLE_API_KEY = "fettle_your_key_here"
 
 61 tools, grouped by what they work on. Read-scope keys can call the `read` ones; everything marked `write` needs a write-scope key.
 
-Every tool carries the MCP hints `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`, so a client can tell reads from changes without parsing names and ask for confirmation only where it matters. Only the five `delete_*` tools and `resolve_incident` are destructive. `preview_maintenance_window` and `check_target` are marked read-only although they need a write-scope key: they change nothing. `check_now` and `check_target` reach the target host, so they are open-world.
+Every tool carries the MCP hints `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`, so a client can tell reads from changes without parsing names and ask for confirmation only where it matters. `destructiveHint` is true on every tool that changes, removes or publishes something: a client may ask before it pauses a monitor as well as before it deletes one. The write tools without it only add something new: `create_monitor`, `bulk_create_monitors`, `create_heartbeat`, `create_signal`, `create_maintenance_window`, `check_now` and `record_deploy`. `preview_maintenance_window` is marked read-only although it needs a write-scope key: it changes nothing. `check_target` is not read-only: the request it sends to your target may be a POST or a DELETE. `check_now` and `check_target` reach the target host, and `create_status_page_incident` and `post_status_page_update` reach the readers of a public page, so these four are open-world.
 
 Every tool whose result is a JSON object declares an `outputSchema` and returns the result as `structuredContent` as well as text, so a client can read typed fields instead of parsing the text. The three exceptions return the text only: `list_monitors` (its compact rows) and the two tools whose result is a list — `list_active_maintenance` and `preview_maintenance_window`.
 
@@ -244,9 +244,11 @@ A Signal is a URL that your own code calls to open and close incidents, for prob
 The list is not written by hand. It is generated with the API and served at
 [`/public-api/mcp-tools.json`](https://api.fettle.sh/public-api/mcp-tools.json);
 this package vendors that file and builds its tools from it at startup, so the
-two MCP channels can never offer different tools. The published package also
-carries the `tools/list` answer as `tools.json`, written by `pnpm run build`, for
-directories that read the package without starting the server.
+two MCP channels describe the tools the same way. The remote channel follows the
+API at once; an installed version of this package keeps the file it was released
+with, so an older one can lack a newer tool, argument or wording. The published
+package also carries the `tools/list` answer as `tools.json`, written by
+`pnpm run build`, for directories that read the package without starting the server.
 
 ## Agent guide
 
@@ -257,7 +259,7 @@ humans and for clients that do not surface server instructions.
 <!-- prettier-ignore-start -->
 <!-- agent-guide:start -->
 ```text
-Fettle is an uptime monitoring service. The tools see only the caller's organization. Channels, status pages, members, API keys and billing are set up only in the dashboard (https://dashboard.fettle.sh). Read a tool's description before its first call.
+Fettle is an uptime monitoring service. The tools see only the caller's organization. Channels, status pages, members, API keys and billing are set up only in the dashboard (https://dashboard.fettle.sh).
 
 FINDING THINGS
 Broken now: list_monitors status ["DOWN", "DEGRADED"]. Certificates expiring first: type ["SSL"], sort "ssl_expiry". What changed on targets (DNS answers, certificates) since a deploy: list_changes with since.
@@ -268,7 +270,7 @@ Call get_plan_usage before creating anything (null means no limit). A 403 names 
 CREATING MONITORS
 - check_target probes a target once before create_monitor.
 - regions: unless the user names some, use every limits.allowed_regions code, up to max_regions; SSL, DNS and port-list TCP take one.
-- After create, tell the user the interval and regions chosen; offer to change the interval (update_monitor).
+- The answer to create_monitor shows the interval and regions in use; update_monitor changes them.
 - channel_ids come from list_channels (email addresses are channels too); omitted on create alerts every working channel. If no channel works, the organization's owner is emailed.
 - update tools change only the fields you pass; never send null. A monitor's config is replaced whole: resend every field to keep.
 - Exposed ports on a server: follow get_exposed_ports_preset.
@@ -280,7 +282,7 @@ TAGS
 Call list_tags first and reuse names, such as env:prod.
 
 DESCRIPTIONS
-Write one on every create, from the code or the user: what it does, where it runs, what to do when it fails. Never guess.
+Write one on every create, from the code or what the user has said: what it does, where it runs, what to do when it fails. Never guess.
 
 HEARTBEATS
 A job calls ping_url when it succeeds. Job every N seconds, alert after T seconds of silence: period_seconds = N, grace_seconds = T - N.
@@ -292,10 +294,10 @@ MAINTENANCE
 Before a deploy or reboot, create_maintenance_window instead of pausing monitors: checks keep running, no incident opens, no down or change alert goes out (certificate and domain warnings still do). Not for heartbeats.
 
 DEPLOYS
-After a deploy, offer verify_deploy; run it only if the user agrees, never on your own. If yes: record_deploy, check_now the monitors, wait a minute, verify_deploy with since = deployed_at. Reuse the same deployed_at on every retry. On INSUFFICIENT_DATA wait retry_after_seconds, check_now monitors with needs_fresh_checks, call again; stop when it is null. REGRESSED and FAIL are not monitor statuses. Never roll back without asking.
+When the user asks for a deploy check: record_deploy, check_now on the monitors, about a minute later verify_deploy with since = deployed_at. Retries use the same deployed_at. On INSUFFICIENT_DATA, retry_after_seconds says when to call again (null: no more data is coming), and monitors with needs_fresh_checks need check_now first. REGRESSED and FAIL are not monitor statuses; a rollback is the user's decision.
 
 OUTAGES
-list_monitors status ["DOWN"] -> list_incidents (monitor_id, status "open") -> get_incident_diagnosis (READY: follow agent.next_calls; else list_check_results) -> get_incident_context (regions, timeline, who acknowledged) -> get_incident. Pasted Fettle alert or dashboard /incidents/<uuid> link: call get_incident_diagnosis on it. A PARTIAL incident: unreachable from some regions while the others reach it. acknowledge_incident leaves an incident out of reminders. create_status_page_incident and post_status_page_update can email subscribers: confirm the text with the user first. draft_status_page_post writes the text, never publishes.
+list_monitors status ["DOWN"] -> list_incidents (monitor_id, status "open") -> get_incident_diagnosis (READY: agent.next_calls lists related calls; else list_check_results) -> get_incident_context (regions, timeline, who acknowledged) -> get_incident. Pasted Fettle alert or dashboard /incidents/<uuid> link: call get_incident_diagnosis on it. A PARTIAL incident: unreachable from some regions while the others reach it. acknowledge_incident leaves an incident out of reminders. create_status_page_incident and post_status_page_update can email subscribers: confirm the text with the user first. draft_status_page_post writes the text, never publishes.
 
 ERRORS (in a failed call's text)
 - "Authentication failed": the credential is missing, revoked or expired, the address is not allowed, or its user lost access. Do not retry; tell the user.

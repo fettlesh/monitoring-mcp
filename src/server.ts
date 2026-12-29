@@ -81,6 +81,8 @@ export function toWireTools(contract: ToolContract): Tool[] {
     };
     if (tool.annotations !== undefined) {
       wire.annotations = {
+        // Some clients read only this title.
+        title: tool.title,
         readOnlyHint: tool.annotations.read_only_hint,
         destructiveHint: tool.annotations.destructive_hint,
         idempotentHint: tool.annotations.idempotent_hint,

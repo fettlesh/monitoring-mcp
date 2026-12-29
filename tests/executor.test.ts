@@ -300,14 +300,16 @@ describe("a write whose outcome is unknown", () => {
   }
 
   it.each([500, 502, 503, 504])(
-    "is checked first on %i, a read is not",
+    "is checked first on %i, a read is simply tried again",
     async (status) => {
       const stub = stubFetch({ status, text: "unavailable" });
       expect(await messageOf(executorWith(stub), "pause_monitor", ARGS)).toBe(
         `Tool 'pause_monitor' failed: the API returned ${status}. ${CHECK}`,
       );
       expect(await messageOf(executorWith(stub), "list_monitors", {})).toBe(
-        `Tool 'list_monitors' failed: the API returned ${status}.`,
+        `Tool 'list_monitors' failed: the API returned ${status}. This is a problem ` +
+          "on Fettle's side. Try again in a minute; if it repeats, write to " +
+          "support@fettle.sh.",
       );
     },
   );

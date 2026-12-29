@@ -323,16 +323,51 @@ describe("annotations", () => {
     );
   });
 
-  it("is set on every vendored tool, deletes and resolve_incident marked destructive and lists read-only", () => {
+  it("marks every vendored tool that changes something destructive, unless it only adds", () => {
+    const additive = new Set([
+      "create_monitor",
+      "bulk_create_monitors",
+      "create_heartbeat",
+      "create_signal",
+      "create_maintenance_window",
+      "check_now",
+      "record_deploy",
+    ]);
     for (const entry of vendored.tools) {
       expect(entry.annotations, entry.name).toBeDefined();
       expect(entry.annotations!.destructive_hint, entry.name).toBe(
-        entry.name.startsWith("delete_") || entry.name === "resolve_incident",
+        !entry.annotations!.read_only_hint && !additive.has(entry.name),
       );
     }
     expect(findTool(vendored, "list_monitors")!.annotations!.read_only_hint).toBe(true);
     expect(findTool(vendored, "create_monitor")!.annotations!.read_only_hint).toBe(
       false,
+    );
+  });
+});
+
+describe("the 2.9.0 contract", () => {
+  it("says check_target may send a write to the target, and still needs the write scope", () => {
+    const checkTarget = findTool(vendored, "check_target")!;
+    expect(checkTarget.scope).toBe("write");
+    expect(checkTarget.annotations).toEqual({
+      read_only_hint: false,
+      destructive_hint: true,
+      idempotent_hint: false,
+      open_world_hint: true,
+    });
+    expect(checkTarget.description).toContain("can change data there");
+  });
+
+  it("marks the two public status page posts open-world", () => {
+    for (const name of ["create_status_page_incident", "post_status_page_update"]) {
+      expect(findTool(vendored, name)!.annotations!.open_world_hint, name).toBe(true);
+    }
+  });
+
+  it("tells a check from a second region apart in an incident's regions", () => {
+    expect(findTool(vendored, "get_incident_context")!.description).toContain(
+      "is_recheck",
     );
   });
 });
@@ -426,11 +461,11 @@ describe("create guidance", () => {
     );
   });
 
-  it("create_monitor asks to tell the user the interval it chose", () => {
+  it("create_monitor says where its interval is shown and changed", () => {
     const create = findTool(vendored, "create_monitor")!;
     const interval = (create.input_schema as unknown as ArgumentsSchema).properties
       .interval_seconds!;
-    expect(interval.description).toContain("Tell the user the interval");
+    expect(interval.description).toContain("The answer shows the interval");
   });
 
   it("bulk_create_monitors gives each item the plan's allowed_regions", () => {
@@ -442,10 +477,10 @@ describe("create guidance", () => {
     );
   });
 
-  it("tells the agent about allowed_regions and offering update_monitor in the server instructions", () => {
+  it("tells the agent about allowed_regions and update_monitor in the server instructions", () => {
     expect(vendored.instructions).toContain("allowed_regions");
     expect(vendored.instructions).toContain(
-      "After create, tell the user the interval and regions chosen; offer to change the interval (update_monitor).",
+      "The answer to create_monitor shows the interval and regions in use; update_monitor changes them.",
     );
   });
 
@@ -1091,11 +1126,11 @@ describe("texts added in the 2.5.1 contract", () => {
 });
 
 describe("Signals in the 2.6.0 contract", () => {
-  it("marks closing an incident as destructive, and asks the user first", () => {
+  it("marks closing an incident as destructive, and says it cannot be undone", () => {
     const resolve = findTool(vendored, "resolve_incident")!;
     expect(resolve.scope).toBe("write");
     expect(resolve.annotations?.destructive_hint).toBe(true);
-    expect(resolve.description).toContain("Ask the user before calling");
+    expect(resolve.description).toContain("This cannot be undone");
     expect(vendored.instructions).toContain("Ask the user before resolve_incident.");
   });
 

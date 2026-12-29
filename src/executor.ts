@@ -59,6 +59,11 @@ const SERVER_ERROR_THRESHOLD = 500;
 const CHECK_CHANGE_FIRST =
   "Check whether the change went through before you try again.";
 
+/** Added to a read that failed on the API's side, in the remote channel's words. */
+const READ_FAILED =
+  "This is a problem on Fettle's side. Try again in a minute; if it repeats, " +
+  "write to support@fettle.sh.";
+
 /** Failures before a connection existed, so nothing can have been applied. */
 const NEVER_SENT_CODES = new Set(["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED"]);
 
@@ -395,7 +400,7 @@ export class ToolExecutor {
 
     if (response.status >= SERVER_ERROR_THRESHOLD) {
       throw new ToolProtocolError(
-        `Tool '${tool.name}' failed: the API returned ${response.status}.${checkFirst}`,
+        `Tool '${tool.name}' failed: the API returned ${response.status}.${checkFirst || ` ${READ_FAILED}`}`,
       );
     }
 
