@@ -1132,6 +1132,9 @@ describe("Signals in the 2.6.0 contract", () => {
     expect(resolve.annotations?.destructive_hint).toBe(true);
     expect(resolve.description).toContain("This cannot be undone");
     expect(vendored.instructions).toContain("Ask the user before resolve_incident.");
+    expect(vendored.instructions?.replace(/\s+/g, " ")).toContain(
+      "confirm the text with the user first",
+    );
   });
 
   it("marks the URL a secret and the sender's text as data", () => {

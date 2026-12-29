@@ -61,8 +61,8 @@ const CHECK_CHANGE_FIRST =
 
 /** Added to a read that failed on the API's side, in the remote channel's words. */
 const READ_FAILED =
-  "This is a problem on Fettle's side. Try again in a minute; if it repeats, " +
-  "write to support@fettle.sh.";
+  "The API failed to answer. Try again in a minute; if it repeats, ask for less " +
+  "data (fewer monitors or a shorter period) or write to support@fettle.sh.";
 
 /** Failures before a connection existed, so nothing can have been applied. */
 const NEVER_SENT_CODES = new Set(["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED"]);

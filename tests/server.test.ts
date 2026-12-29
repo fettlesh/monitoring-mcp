@@ -111,7 +111,7 @@ describe("tools/call", () => {
     const { client } = await connectedClient({ status: 503, text: "unavailable" });
     await expect(
       client.callTool({ name: "list_monitors", arguments: {} }),
-    ).rejects.toThrow(/the API returned 503\. This is a problem on Fettle's side\./);
+    ).rejects.toThrow(/the API returned 503\. The API failed to answer\./);
     await expect(
       client.callTool({
         name: "pause_monitor",

@@ -307,9 +307,9 @@ describe("a write whose outcome is unknown", () => {
         `Tool 'pause_monitor' failed: the API returned ${status}. ${CHECK}`,
       );
       expect(await messageOf(executorWith(stub), "list_monitors", {})).toBe(
-        `Tool 'list_monitors' failed: the API returned ${status}. This is a problem ` +
-          "on Fettle's side. Try again in a minute; if it repeats, write to " +
-          "support@fettle.sh.",
+        `Tool 'list_monitors' failed: the API returned ${status}. The API failed ` +
+          "to answer. Try again in a minute; if it repeats, ask for less data " +
+          "(fewer monitors or a shorter period) or write to support@fettle.sh.",
       );
     },
   );
