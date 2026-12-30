@@ -162,7 +162,7 @@ Every tool whose result is a JSON object declares an `outputSchema` and returns 
 | ------------------------ | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `list_incidents`         | read  | List or search incidents by name, monitor, heartbeat or Signal, status, cause, kind (down or partial), calendar range or period (last 30 days by default). |
 | `get_incident`           | read  | Read one incident with its cause, every alert attempt and how it was acknowledged.                                                                         |
-| `get_incident_diagnosis` | read  | What changed around a monitor incident, with a repro command and related tool calls.                                                                   |
+| `get_incident_diagnosis` | read  | What changed around a monitor incident, with a repro command and related tool calls.                                                                       |
 | `get_incident_context`   | read  | Per-region checks, a timeline, downtime periods and who acknowledged an incident, by name.                                                                 |
 | `acknowledge_incident`   | write | Acknowledge an open incident so it is left out of reminders.                                                                                               |
 | `resolve_incident`       | write | Close a Signal's open incident by hand; its channels are told, and it cannot be reopened.                                                                  |
