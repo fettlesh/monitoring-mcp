@@ -359,10 +359,17 @@ describe("the 2.9.0 contract", () => {
     expect(checkTarget.description).toContain("can change data there");
   });
 
-  it("marks the two public status page posts open-world", () => {
-    for (const name of ["create_status_page_incident", "post_status_page_update"]) {
-      expect(findTool(vendored, name)!.annotations!.open_world_hint, name).toBe(true);
-    }
+  it("marks open-world only the tools that reach a target or a public page", () => {
+    const openWorld = vendored.tools
+      .filter((entry) => entry.annotations!.open_world_hint)
+      .map((entry) => entry.name)
+      .sort();
+    expect(openWorld).toEqual([
+      "check_now",
+      "check_target",
+      "create_status_page_incident",
+      "post_status_page_update",
+    ]);
   });
 
   it("tells a check from a second region apart in an incident's regions", () => {
