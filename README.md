@@ -6,9 +6,9 @@
 
 **Website:** [fettle.sh](https://fettle.sh) · **MCP docs:** [fettle.sh/docs/mcp](https://fettle.sh/docs/mcp) · **Dashboard:** [dashboard.fettle.sh](https://dashboard.fettle.sh) · **Support:** support@fettle.sh
 
-MCP server for [Fettle](https://fettle.sh) — uptime monitoring you can drive from
-Claude Code, Codex, Claude Desktop, Grok Build (formerly Cursor), Windsurf or anything else that speaks the
-[Model Context Protocol](https://modelcontextprotocol.io).
+MCP server for [Fettle](https://fettle.sh), an uptime monitoring service. It works
+with Claude Code, Codex, Claude Desktop, Grok Build (formerly Cursor), Windsurf and
+any other client that supports the [Model Context Protocol](https://modelcontextprotocol.io).
 
 Ask your assistant to create a monitor, look up why one went down, acknowledge an
 incident, check a deploy or draft a status page post — it calls the same public API
@@ -241,14 +241,13 @@ A Signal is a URL that your own code calls to open and close incidents, for prob
 | `list_channels`  | read  | Page through or search notification channels, email addresses included (id, type, label, state), to bind to monitors, heartbeats and Signals. |
 | `list_regions`   | read  | List the check regions and the codes the regions argument takes.                                                                              |
 
-The list is not written by hand. It is generated with the API and served at
-[`/public-api/mcp-tools.json`](https://api.fettle.sh/public-api/mcp-tools.json);
-this package vendors that file and builds its tools from it at startup, so the
-two MCP channels describe the tools the same way. The remote channel follows the
-API at once; an installed version of this package keeps the file it was released
-with, so an older one can lack a newer tool, argument or wording. The published
-package also carries the `tools/list` answer as `tools.json`, written by
-`pnpm run build`, for directories that read the package without starting the server.
+The tool list is generated with the API and served at
+[`/public-api/mcp-tools.json`](https://api.fettle.sh/public-api/mcp-tools.json).
+Each release of this package carries a copy of that file, so an older version can
+lack a newer tool, argument or wording. The remote server always has the current list.
+
+The published package also has the `tools/list` answer as `tools.json`, for
+directories that read the package without starting the server.
 
 ## Agent guide
 
@@ -389,20 +388,25 @@ configuration. This package authenticates with an API key only.
 
 ## Rate limits and plans
 
-Tool calls spend the same per-organization request budget as the REST API —
-the plan's limit, not a separate one. Every API key and app connection of the
-organization shares it, so one busy integration can use it all. A rate-limited
-call comes back saying how many seconds to wait. Pausing also has a daily
-limit per organization: past it, the answer says when the limit resets. Some
-tools also have their own cap, counted per calling address for an API key and
-per user within the organization for an app connection: `check_now` 10 calls
-per minute, `bulk_update_monitor_tags` and `bulk_update_heartbeat_tags` 10 per
-minute between them, `create_status_page_incident` and
-`post_status_page_update` 10 per minute between them, `record_deploy` and
-`verify_deploy` 10 per minute each, and `check_target` its own limit.
-`get_plan_usage` shows the organization's request budget as
-`limits.api_rate_limit_per_minute`. Plan limits are listed at
-https://fettle.sh/pricing.
+Tool calls count toward your organization's API rate limit, the same one the REST
+API uses. All API keys and app connections of the organization share it.
+`get_plan_usage` shows it as `limits.api_rate_limit_per_minute`. A rate-limited
+call says how many seconds to wait.
+
+Some tools also have their own limit per minute. It is counted per calling address
+for an API key, and per user within the organization for an app connection:
+
+- `check_now`: 10 calls.
+- `bulk_update_monitor_tags` and `bulk_update_heartbeat_tags`: 10 calls together.
+- `create_status_page_incident` and `post_status_page_update`: 10 calls together.
+- `record_deploy`: 10 calls.
+- `verify_deploy`: 10 calls.
+- `check_target`: a separate limit of its own.
+
+Pausing monitors also has a daily limit per organization. Past it, the answer says
+when the limit resets.
+
+Plan limits are listed at https://fettle.sh/pricing.
 
 ## Troubleshooting
 
